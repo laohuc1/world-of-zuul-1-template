@@ -10,6 +10,9 @@ import javax.imageio.ImageIO;
 
 /** 《最后一盏灯》的图形入口。绘制和点击统一使用 1280×720 逻辑坐标。 */
 public final class Lantern extends JPanel {
+    /** Swing 面板的序列化版本号。 */
+    private static final long serialVersionUID = 1L;
+
     static final Color INK = new Color(8,19,33), WHITE = new Color(240,246,235),
             GOLD = new Color(255,199,99), AQUA = new Color(121,226,218),
             SOFT = new Color(163,190,204), EDGE = new Color(53,81,99);
