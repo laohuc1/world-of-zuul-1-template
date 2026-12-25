@@ -138,19 +138,25 @@ public final class Lantern extends JPanel {
      * @param g 绘图上下文
      */
     void dialogue(Graphics2D g) {
-        boolean speaking=message.startsWith("林遥")||message.startsWith("对讲机")||message.startsWith("磁带");
+        boolean worker=message.startsWith("周放"), reader=message.startsWith("小满");
+        boolean speaking=worker||reader||message.startsWith("林遥")||message.startsWith("对讲机")||message.startsWith("磁带");
         int leftEdge=speaking?125:38;
         if(speaking) {
             g.setColor(EDGE);
             g.fillRect(31,584,76,80);
             g.setColor(new Color(0x14273e));
             g.fillRect(33,586,72,76);
-            if(message.startsWith("林遥")) {
-                g.setColor(AQUA);g.fillRect(46,638,47,24);
+            if(worker||reader||message.startsWith("林遥")) {
+                g.setColor(worker?new Color(0x629bda):reader?new Color(0xc392d8):AQUA);g.fillRect(46,638,47,24);
                 g.setColor(new Color(0xefb889));g.fillRect(51,607,35,31);
                 g.setColor(INK);g.fillRect(46,597,45,14);g.fillRect(43,605,10,37);
                 g.fillRect(85,604,9,34);g.fillRect(58,618,5,5);g.fillRect(76,618,5,5);
                 g.setColor(new Color(0xce665b));g.fillRect(51,636,37,7);
+                if(worker) {
+                    g.setColor(GOLD);g.fillRect(45,594,46,13);g.fillRect(41,607,55,5);
+                } else if(reader) {
+                    g.setColor(INK);g.drawRect(54,616,13,10);g.drawRect(72,616,13,10);g.drawLine(67,619,72,619);
+                }
             } else icon(g,7,52,610);
         }
         wrap(g,message,leftEdge,606,918-leftEdge,message.length()>77?16:18,WHITE);
@@ -175,8 +181,7 @@ public final class Lantern extends JPanel {
                 .replace("去办公室拿 key","去办公室拿钥匙")
                 .replace("去酒吧用 talk 向林遥打听求救声。","到酒吧与林遥交谈，打听求救声。")
                 .replace("输入 use battery","在背包中安装电池")
-                .replace("在正门、教室、酒吧、实验室或办公室 look。找到 cookie 后 take cookie，再 eat cookie。",
-                        "饼干在正门、教室、酒吧、实验室或办公室中的一处。拾取后打开背包食用。")
+                .replace("（eat cookie）","").replace("（take cookie）","")
                 .replace("，输入 talk","，点击交谈");
         for(String[] pair:terms) s=s.replace(pair[0],pair[1]);
         return s.replace("输入使用","使用").replace("输入 安装","安装").replace("输入 使用","使用").replace("输入 四位","输入四位").replace("通过交谈 向","通过交谈向").replace("输入 向","向");
@@ -206,7 +211,7 @@ public final class Lantern extends JPanel {
         button(g,"背包  B",1104,400,126,44,false,()->open("bag"));
         button(g,"地图  M",968,456,126,44,false,()->open("map"));
         button(g,"回退  R",1104,456,126,44,false,this::back);
-        button(g,"交谈  T",968,512,126,44,room()==game.campus().pub,()->say(story.talk()));
+        button(g,"交谈  T",968,512,126,44,Stage.hasNpc(name(room())),()->say(story.talk()));
         button(g,"提示  H",1104,512,126,44,false,()->say(story.hint()));
         if(room()==game.campus().radio) button(g,"输入门禁密码",968,569,262,45,true,()->open("code"));
         else if(room()==game.campus().outside) button(g,"确认离校",968,569,262,45,true,()->open("leave"));
@@ -569,7 +574,7 @@ public final class Lantern extends JPanel {
         text(g,"/    "+name(room()),208,53,22,WHITE);
         stage.paint(g,name(room()),x,y,phase,left,tick,game.story().powered(),
                 game.getPlayer().getItems().stream().anyMatch(i->i.getName().equals("torch")));
-        if(room()==game.campus().pub) targets.put(new Rectangle(579,240,60,90),()->say(game.story().talk()));
+        if(Stage.hasNpc(name(room()))) targets.put(new Rectangle(579,240,60,90),()->say(game.story().talk()));
         int k=0;
         for(Item item:room().getItems()) {
             int ix=465+(int)((k-(room().getItems().size()-1)/2.0)*49);

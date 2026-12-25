@@ -70,16 +70,21 @@ public final class InventoryTest {
         check(start.getItems().isEmpty(), "no duplicated items");
     }
 
-    /** 固定种子重复建图，检查整张地图始终只有一块饼干。 */
+    /** 固定种子重复建图，检查饼干延迟出现且无法重复领取。 */
     private static void testMap() {
         for (String word : new String[] {"take", "drop", "items", "look", "eat", "back"}) {
             check(CommandWords.find(word) != null, word);
         }
         for (int seed = 0; seed < 20; seed++) {
-            Room gate = new Game(new Random(seed)).getPlayer().getRoom();
+            Campus campus = new Campus(new Random(seed));
+            Room gate = campus.outside;
+            check(campus.cookieRoom().isEmpty(), "initial cookie");
+            campus.openPower();
+            campus.unpack();
+            campus.unpack();
             Room lab = gate.getExit("south");
             Room[] rooms = {gate, gate.getExit("east"), gate.getExit("west"),
-                    lab, lab.getExit("east")};
+                    lab, lab.getExit("east"), campus.workshop};
             int count = 0;
             for (Room room : rooms) {
                 for (Item item : room.getItems()) {

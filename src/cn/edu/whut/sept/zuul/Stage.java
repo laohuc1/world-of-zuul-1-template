@@ -105,6 +105,13 @@ final class Stage {
         g=scene;
     }
 
+    /** @param room 场景名
+     * @return 是否有可直接点击的角色
+     */
+    static boolean hasNpc(String room) {
+        return room.equals("校园酒吧") || room.equals("维修间") || room.equals("图书馆");
+    }
+
     private String last="";
     private final java.util.List<Rectangle> obstacles=new java.util.ArrayList<>();
 
@@ -354,7 +361,7 @@ final class Stage {
                     for(int i=0;i<12;i++) rect(48+rng.nextInt(45),14+rng.nextInt(17),10,1,0x89afa7);
                 }
             }
-            if(name.equals("校园酒吧")) obstacles.add(new Rectangle(187,73,12,7));
+            if(hasNpc(name)) obstacles.add(new Rectangle(187,73,12,7));
             if(name.equals("广播站") || name.equals("维修间") || name.equals("计算机实验室")) {
                 studio(name);
                 return;
@@ -432,7 +439,7 @@ final class Stage {
      * @param x 横坐标
      * @param y 纵坐标
      * @param phase 行走帧
-     * @param npc 是否为林遥
+     * @param npc 是否为非玩家角色
      * @param left 是否朝左
      */
     private void person(int x,int y,int phase,boolean npc,boolean left) {
@@ -441,7 +448,8 @@ final class Stage {
         rect(x-5,y-6,4,7+step,DARK);
         rect(x+1,y-6,4,7-step,DARK);
         y-=Math.abs(step);
-        int coat=npc?0x8bc6c1:0xffbb37;
+        boolean worker=npc && last.equals("维修间"), reader=npc && last.equals("图书馆");
+        int coat=worker?0x629bda:reader?0xc392d8:npc?0x8bc6c1:0xffbb37;
         rect(x-7,y-14,14,11,DARK);
         rect(x-6,y-13,12,9,npc?0x428d94:0xc06829);
         rect(x-4,y-13,8,8,coat);
@@ -459,6 +467,16 @@ final class Stage {
         rect(x+4,y-21,2,6,0x111728);
         rect(x-2,y-21,3,3,0x111728);
         rect(x-4,y-23,5,1,0x41516a);
+        if(worker) {
+            rect(x-6,y-26,12,5,0xf2a537);
+            rect(x-9,y-22,16,2,LAMP);
+            rect(x-5,y-26,2,4,0xffdf99);
+        } else if(reader) {
+            rect(x+5,y-23,4,5,0x503455);
+            rect(x-5,y-18,10,3,DARK);
+            rect(x-4,y-18,3,2,0xa9dcf5);
+            rect(x+1,y-18,3,2,0xa9dcf5);
+        }
         rect(x-f*6-1,y-11,3,6,0x223958);
         rect(x-1,y-12,1,7,0x89502a);
         rect(x-4,y-7,2,1,0xffebb3);
@@ -516,10 +534,10 @@ final class Stage {
                 g.drawOval(12+(i*83)%272-radius/3,60+(i*59)%90,radius*2/3,radius/5);
             }
         }
-        if(room.equals("校园酒吧") && y>=78) person(193,78,0,true,true);
+        if(hasNpc(room) && y>=78) person(193,78,0,true,true);
         halo(x,y-10,30,LAMP,56);
         drawPlayer(x,y,phase,left);
-        if(room.equals("校园酒吧") && y<78) person(193,78,0,true,true);
+        if(hasNpc(room) && y<78) person(193,78,0,true,true);
         if(torch) {
             int dir=left?-1:1;
             for(int i=0;i<5;i++) halo(x+dir*(9+9*i),y-9,7+i*4,LAMP,48-i*5);

@@ -5,6 +5,15 @@ import java.util.Set;
 
 /** 管理停电事件。解锁和修复永久有效，丢下物品不会切断返程路线。 */
 final class Adventure {
+    /** @return 按补给进度及丢弃位置刷新提示 */
+    private String supplyHint() {
+        if (player.getItems().stream().anyMatch(i -> i.getName().equals("cookie")))
+            return "打开背包食用魔法饼干（eat cookie）。";
+        String location = campus.cookieRoom();
+        if (location.isEmpty()) return "去实验室西侧的维修间找周放，输入 talk。";
+        return "去" + location + "拾取魔法饼干（take cookie）。";
+    }
+
     /** 当前校园。 */
     private final Campus campus;
     /** 参与任务的玩家。 */
@@ -25,6 +34,21 @@ final class Adventure {
     /** @return 当前地点的对话，按任务状态更新 */
     String talk() {
         Room room = player.getRoom();
+        if (room == campus.workshop) {
+            if (powered) return "周放：广播灯亮了！等等，雨庭那条线路还没恢复，许师傅回来了吗？";
+            if (campus.lab.getExit("south") == null)
+                return "周放：先去实验室东边的办公室拿钥匙，打开实验室南门。搬电池的事，回来找我。";
+            campus.unpack();
+            if (player.getCapacity() < 12)
+                return "周放：电池足有十二斤。许师傅留了块魔法饼干，吃完能多背五斤。" + supplyHint();
+            return "周放：别碰总闸。把电池送到实验室南边的配电室，只接应急电源。";
+        }
+        if (room == campus.library) {
+            if (released) return "小满：门禁灯变绿了。我去通知自习室里的人，咱们校门见。";
+            if (player.getItems().stream().anyMatch(i -> i.getName().equals("book")))
+                return "小满：是我落在教室的笔记！看这行，停电时是晚上九点，密码前两位要写成 21。分钟去钟楼看。";
+            return "小满：停电时借阅机也停了。去西边教室拿上我的课堂笔记再来，我帮你读钟楼的时间。";
+        }
         if (room == campus.pub) {
             informed = true;
             if (broadcast) {
@@ -105,6 +129,7 @@ final class Adventure {
             return "2/4 在广播站输入 code 四位密码，解除门禁。";
         }
         if (campus.lab.getExit("south") != null) {
+            if (player.getCapacity() < 12) return "1/4 " + supplyHint();
             return "1/4 把实验室的 battery 带到配电室，输入 use battery。";
         }
         return "0/4 去办公室拿 key，在实验室输入 use key 打开南门。";
@@ -116,13 +141,13 @@ final class Adventure {
             return task();
         }
         if (powered) {
-            return "教室北侧的钟楼记下了停电时间。广播站在酒吧北面。";
+            return "正门向东到教室，北面钟楼停在断电时刻。看不懂就带课堂笔记去教室东面的图书馆找小满。";
         }
         if (campus.lab.getExit("south") == null) {
             return "从正门 go south，再 go east 到办公室。take key 后 back。";
         }
         if (player.getCapacity() < 12) {
-            return "在正门、教室、酒吧、实验室或办公室 look。找到 cookie 后 take cookie，再 eat cookie。";
+            return supplyHint();
         }
         return "电池重 12。用 items 查负重，在实验室 drop all 后 take battery，再 go south。";
     }
@@ -160,7 +185,7 @@ final class Adventure {
                 return "南门已经打开。";
             }
             campus.openPower();
-            return "铁门开了。go south 进入配电室。";
+            return "铁门开了。电池太重，去实验室西边的维修间找周放。";
         }
         if ("battery".equals(name) && here == campus.power) {
             if (powered) {
