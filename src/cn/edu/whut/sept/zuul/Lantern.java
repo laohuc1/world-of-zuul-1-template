@@ -212,8 +212,14 @@ public final class Lantern extends JPanel {
         else if(room()==game.campus().outside) button(g,"确认离校",968,569,262,45,true,()->open("leave"));
         else button(g,"查看现场",968,569,262,45,false,this::inspect);
         button(g,"暂停   ESC",968,631,262,43,false,()->open("pause"));
+        button(g,full?"窗口  F11":"全屏  F11",860,24,126,40,false,this::toggleWindow);
         button(g,audio.label(),1120,24,130,40,false,audio::toggle);
         text(g,game.story().powered()?"应急供电":"停电中",1012,50,17,game.story().powered()?AQUA:GOLD);
+        if(tick<noticeUntil) {
+            g.setColor(INK);
+            g.fillRect(265,158,425,56);
+            text(g,"验证成功   /   正门门禁已解除",313,195,22,AQUA);
+        }
         if(!overlay.isEmpty()) modal(g);
     }
 
@@ -235,6 +241,7 @@ public final class Lantern extends JPanel {
     void open(String page) {
         keys.clear();
         overlay=page;
+        feedback="";
         code="";
     }
 
@@ -258,10 +265,25 @@ public final class Lantern extends JPanel {
      * @param value 按键内容
      */
     void type(String value) {
-        if(value.equals("清除")) code="";
-        else if(value.equals("确认")) {
-            if(code.length()==4) say(game.story().code(code));
-        } else if(code.length()<4) code+=value;
+        if(value.equals("确认")) {
+            if(code.length()!=4) {
+                feedback="请输入完整的四位数字";
+                return;
+            }
+            String result=game.story().code(code);
+            if(game.story().released()) {
+                say("验证成功 · 门禁已解除。回到大学正门即可离校。");
+                noticeUntil=tick+180;
+            } else {
+                feedback=result;
+                code="";
+            }
+        } else {
+            feedback="";
+            if(value.equals("清除")) code="";
+            else if(code.length()<4) code+=value;
+        }
+
     }
 
     /**
@@ -300,6 +322,7 @@ public final class Lantern extends JPanel {
                 text(g,"广播站    /    门禁控制台",252,108,25,GOLD);
                 text(g,"停电时刻    HH MM",537,168,20,SOFT);
                 text(g,(code+"____").substring(0,4),573,233,46,AQUA);
+                text(g,feedback,432,262,17,new Color(255,158,111));
                 for(int i=0;i<12;i++) {
                     String digit="123456789x0y".substring(i,i+1).replace("x","清除").replace("y","确认");
                     button(g,digit,431+142*(i%3),276+83*(i/3),132,72,i==11,()->type(digit));
@@ -368,7 +391,7 @@ public final class Lantern extends JPanel {
             } else button(g,"拾取",883,y+5,135,39,true,()->{
                 int weight=p.getWeight();
                 p.take(key);
-                say(p.getWeight()>weight?"已拾取"+NAMES[id]:"负重不足。先放下一些物品，或食用魔法饼干提升负重。");
+                say(p.getWeight()>weight?(id==2?"已拾取魔法饼干。在背包食用后，负重上限增加 5。":"已拾取"+NAMES[id]):"负重不足。请先放下一些物品。");
             });
             y+=55;
         }
@@ -413,6 +436,30 @@ public final class Lantern extends JPanel {
     }
 
     final Soundscape audio=new Soundscape();
+    String feedback="";
+    private boolean full;
+    private Rectangle previous;
+    private int oldState, noticeUntil;
+
+    /** 切换无边框全屏，退出时恢复原窗口。 */
+    private void toggleWindow() {
+        JFrame frame=(JFrame)SwingUtilities.getWindowAncestor(this);
+        if(frame==null) return;
+        Rectangle bounds=frame.getGraphicsConfiguration().getBounds();
+        if(!full) {
+            previous=frame.getBounds();
+            oldState=frame.getExtendedState();
+        }
+        full=!full;
+        frame.dispose();
+        frame.setUndecorated(full);
+        frame.setExtendedState(JFrame.NORMAL);
+        frame.setBounds(full?bounds:previous);
+        frame.setVisible(true);
+        if(!full) frame.setExtendedState(oldState);
+        requestFocusInWindow();
+    }
+
     final Stage stage = new Stage();
     final String[] dirs={"north","east","south","west"};
     final String[] compass={"北","东","南","西"};
@@ -429,6 +476,7 @@ public final class Lantern extends JPanel {
 
     /** 开始独立的新一局。 */
     void start() {
+        noticeUntil=0;
         game=new Game();
         screen="play";
         keys.clear();
@@ -459,6 +507,7 @@ public final class Lantern extends JPanel {
 
     /** @param key 按下的键码 */
     void press(int key) {
+        if(key==KeyEvent.VK_F11) { toggleWindow(); return; }
         if (screen.equals("title")) {
             if(key==KeyEvent.VK_ENTER) start();
             return;
@@ -466,6 +515,7 @@ public final class Lantern extends JPanel {
         if(screen.equals("ending")) { if(key==27 || key==10) screen="title"; return; }
         if(key==27) { open(overlay.isEmpty()?"pause":""); return; }
         if(overlay.equals("code")) {
+            if(key>=96 && key<=105) type(""+(key-96));
             if(key>=48 && key<=57) type(""+(key-48));
             if(key==10) type("确认");
             if(key==8) type("清除");
@@ -483,7 +533,7 @@ public final class Lantern extends JPanel {
         }
     }
 
-    /** 以人物脚下的位置做碰撞检测，桌柜两侧不可穿行。 */
+    /** 以人物脚下的位置做碰撞检测，按物件轮廓分轴滑动。 */
     void updateWalk() {
         phase=0;
         if(!screen.equals("play") || !overlay.isEmpty()) return;
@@ -495,12 +545,19 @@ public final class Lantern extends JPanel {
         if(tick%12==0) audio.play("step");
         phase=1+(tick/6)%2;
         int a=x+vx*2, b=y+vy*2;
-        if(b>=78 && b<=98 || a>=94 && a<=205) x=Math.max(9,Math.min(291,a));
-        if(x>=94 && x<=205 || b>=78 && b<=98) y=Math.max(49,Math.min(145,b));
-        if(y==49 && vy<0) travel(0);
-        else if(x==291 && vx>0) travel(1);
-        else if(y==145 && vy>0) travel(2);
-        else if(x==9 && vx<0) travel(3);
+        String here=name(room());
+        a=Math.max(10,Math.min(290,a));
+        b=Math.max(49,Math.min(147,b));
+        if(stage.free(here,a,y)) x=a;
+        if(stage.free(here,x,b)) y=b;
+        if(Math.abs(x-150)<=24) {
+            if(y==49 && vy<0) travel(0);
+            else if(y==147 && vy>0) travel(2);
+        }
+        if(Math.abs(y-88)<=13) {
+            if(x==290 && vx>0) travel(1);
+            else if(x==10 && vx<0) travel(3);
+        }
     }
 
     /**
@@ -626,6 +683,7 @@ public final class Lantern extends JPanel {
         g.setPaint(new GradientPaint(0,0,new Color(1,10,23,231),780,0,new Color(2,13,26,0)));
         g.fillRect(0,0,1280,720);
         Stage.rain(g,1280,720,tick);
+        button(g,full?"窗口  F11":"全屏  F11",860,24,126,40,false,this::toggleWindow);
         button(g,audio.label(),1120,24,130,40,false,audio::toggle);
         text(g,"WORLD OF ZUUL    /    夜 巡 档 案",88,125,16,AQUA);
         g.setColor(GOLD);

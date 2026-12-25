@@ -86,11 +86,17 @@ public final class LanternTest {
             item("tape",true);
         }
         click(1050,588);
+        click(765,553);
+        if(!app.feedback.contains("四位")) throw new AssertionError("short code");
+        for(int n=0;n<4;n++) click(471,302);
+        click(765,553);
+        if(!app.feedback.contains("错误") || !app.code.isEmpty()) throw new AssertionError("bad code");
         click(605,302);
         click(471,302);
         click(471,302);
         click(471,470);
         click(765,553);
+        if(!app.message.contains("验证成功")) throw new AssertionError("success notice");
         click(470,535);
         click(840,351);
         click(1050,588);
@@ -109,6 +115,12 @@ public final class LanternTest {
     public static void main(String[] args) throws Exception {
         SwingUtilities.invokeAndWait(()->{
             LanternTest test=new LanternTest();
+            Stage stage=test.app.stage;
+            if(!stage.free("广播站",47,109) || !stage.free("广播站",240,108)
+                    || !stage.free("雨庭",44,122) || stage.free("雨庭",99,131)
+                    || stage.free("大学正门",90,134) || stage.free("计算机实验室",59,123)) {
+                throw new AssertionError("furniture collision");
+            }
             test.route(false);
             test.route(true);
             System.out.println("GUI tests passed: both endings.");

@@ -6,8 +6,102 @@ import java.util.Random;
 
 /** 300×158 的像素舞台。静态布景按房间缓存，角色和天气逐帧重绘。 */
 final class Stage {
+    /**
+     * 分别布置混音台、工具架和成排的终端。
+     * @param room 房间名称
+     */
+    private void studio(String room) {
+        boolean radio=room.equals("广播站"), lab=room.equals("计算机实验室");
+        int wall=radio?0x482437:lab?0x183d55:0x524234;
+        rect(0,0,300,44,wall);
+        if(radio) {
+            for(int x=0;x<300;x+=5) rect(x,0,2,43,0x321a2c);
+            rect(82,4,136,35,DARK);
+            for(int x=88;x<214;x+=3) {
+                int h=1+rng.nextInt(14);
+                rect(x,21-h,2,2*h,0xf59385);
+            }
+            window(22,6,false);
+            window(249,6,false);
+            desk(17,56,72,false);
+            desk(207,56,72,false);
+            for(int x:new int[]{26,217}) {
+                rect(x,51,52,14,DARK);
+                for(int j=0;j<12;j++) {
+                    rect(x+2+j*4,53,2,10,0x426484);
+                    rect(x+2+j*4,53+rng.nextInt(8),2,3,j<6?TEAL:LAMP);
+                }
+            }
+            desk(223,122,52,true);
+            rect(263,100,2,25,DARK);
+            rect(259,99,10,9,0xd24755);
+            halo(263,102,22,0xf94954,96);
+        } else if(lab) {
+            for(int x=10;x<292;x+=47) window(x,6,false);
+            for(int x:new int[]{20,203}) for(int y:new int[]{55,117}) {
+                desk(x,y,77,true);
+                for(int i=0;i<2;i++) {
+                    int a=x+6+i*25;
+                    rect(a,y-7,19,12,DARK);
+                    rect(a+1,y-6,17,9,0x17617c);
+                    for(int k=0;k<3;k++) rect(a+3,y-5+k*2,4+rng.nextInt(8),1,TEAL);
+                    rect(a,y+6,16,2,DARK);
+                    halo(a+8,y,21,TEAL,71);
+                }
+            }
+        } else {
+            for(int x=7;x<300;x+=7) for(int y=3;y<41;y+=6) rect(x,y,2,2,DARK);
+            for(int x=16;x<284;x+=17) {
+                int h=12+rng.nextInt(15);
+                rect(x,10,3,h,0xb2bbc1);
+                rect(x-3,8,10,5,0x969fac);
+                rect(x-1,h+5,5,8,0xe07836);
+            }
+            desk(24,53,96,false);
+            desk(214,120,64,false);
+            for(int x:new int[]{28,54,233,259}) {
+                int y=x<90?119:55;
+                rect(x,y,23,20,0x6d4130);
+                rect(x+2,y+2,19,8,0xbb663c);
+                rect(x+8,y+7,7,5,0xffbd58);
+                obstacles.add(new Rectangle(x,y,23,20));
+            }
+            for(int x=0;x<300;x+=10) rect(x,43,6,4,0xdeb242);
+        }
+        for(int x:new int[]{44,256}) halo(x,52,60,lab?TEAL:LAMP,58);
+    }
+
     private final BufferedImage layer=new BufferedImage(300,158,BufferedImage.TYPE_INT_RGB);
     private String last="";
+    private final java.util.List<Rectangle> obstacles=new java.util.ArrayList<>();
+
+    /**
+     * 绘制家具的同时登记占地，仅检查人物脚下的矩形。
+     * @param room 场景名
+     * @param x 脚下横坐标
+     * @param y 脚下纵坐标
+     * @return 能否落脚
+     */
+    boolean free(String room,int x,int y) {
+        prepare(room);
+        for(Rectangle block:obstacles) {
+            if(block.intersects(x-4,y-2,9,4)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * 共享绘图与碰撞缓存。
+     * @param room 场景名
+     */
+    private void prepare(String room) {
+        if(last.equals(room)) return;
+        obstacles.clear();
+        g=layer.createGraphics();
+        build(room);
+        g.dispose();
+        last=room;
+    }
     private Graphics2D g;
     private Random rng;
     private static final int DARK=0x0a1424, TEAL=0x68d5d4, LAMP=0xffce76;
@@ -46,6 +140,7 @@ final class Stage {
      * @param bottles 是否绘制瓶架
      */
     private void shelf(int x,int y,boolean bottles) {
+        obstacles.add(new Rectangle(x,y,46,38));
         rect(x-1,y-1,48,40,DARK);
         for (int j=0;j<3;j++) {
             rect(x,y+12*j,46,2,0x956052);
@@ -85,6 +180,7 @@ final class Stage {
      * @param pc 是否放置电脑
      */
     private void desk(int x,int y,int w,boolean pc) {
+        obstacles.add(new Rectangle(x,y,w,15));
         rect(x-2,y+4,w+6,14,0x102134);
         rect(x,y,w,15,DARK);
         rect(x+1,y+1,w-2,8,0x926359);
@@ -109,6 +205,7 @@ final class Stage {
      * @param y 纵坐标
      */
     private void lamp(int x,int y) {
+        obstacles.add(new Rectangle(x-4,y-4,9,6));
         rect(x-4,y,9,2,DARK);
         rect(x-1,y-30,3,31,DARK);
         rect(x-4,y-37,9,10,DARK);
@@ -126,6 +223,7 @@ final class Stage {
      * @param y 纵坐标
      */
     private void tree(int x,int y) {
+        obstacles.add(new Rectangle(x-5,y-6,10,9));
         rect(x-4,y-30,9,32,0x112034);
         rect(x+2,y-26,2,25,0x374260);
         for(int i=0;i<160;i++) {
@@ -157,6 +255,29 @@ final class Stage {
             rect(x+(y%10)*2,y,19,4,(wood?0x422e3a:0x20344e)+rng.nextInt(6)*0x010101);
         rect(0,42,300,4,DARK);
         for(int x:new int[]{10,58,210,258}) window(x,7,false);
+        if(name.equals("雨庭")) {
+            rect(0,0,300,49,0x102938);
+            for(int j=0;j<340;j++) {
+                int x=rng.nextInt(300),y=rng.nextInt(45);
+                rect(x,y,10,4,y<20?0x19514e:0x256153);
+                if(j%13==0) rect(x,y,3,3,0xa699cb);
+            }
+            for(int x=0;x<300;x+=12) rect(x,44,11,4,0x5c827d);
+            for(int x:new int[]{15,48,260,285}) tree(x,58);
+            for(int j=0;j<240;j++) {
+                int x=rng.nextInt(300),y=48+rng.nextInt(110);
+                rect(x,y,3+rng.nextInt(14),1,0x38737b);
+            }
+            for(int j=0;j<4;j++) {
+                int x=132+j*18;
+                rect(x,52,16,10,0x11232f);
+                for(int k=0;k<4;k++) rect(x+4*k,53,2,8,0x537780);
+            }
+            desk(59,125,44,false);
+            lamp(230,123);
+            for(int x:new int[]{18,267}) tree(x,155);
+            return;
+        }
         if(outside) {
             for(int x=98;x<=200;x+=4) rect(x,14,2,32,DARK);
             rect(98,17,104,3,DARK);
@@ -175,10 +296,6 @@ final class Stage {
                 rect(x,y,6+rng.nextInt(17),1,0x3c7091);
                 rect(x+4,y+2,5,1,0x5688a1);
             }
-            if(name.equals("雨庭")) {
-                for(int x=92;x<205;x+=5) rect(x,49,3,15,DARK);
-                for(int x:new int[]{78,208}) tree(x,62);
-            }
             desk(59,125,44,false);
             lamp(230,123);
         } else {
@@ -192,6 +309,11 @@ final class Stage {
                     rect(40,9,76,29,0x164047);
                     for(int i=0;i<12;i++) rect(48+rng.nextInt(45),14+rng.nextInt(17),10,1,0x89afa7);
                 }
+            }
+            if(name.equals("校园酒吧")) obstacles.add(new Rectangle(187,73,12,7));
+            if(name.equals("广播站") || name.equals("维修间") || name.equals("计算机实验室")) {
+                studio(name);
+                return;
             }
             for(int x:new int[]{18,219}) {
                 desk(x,56,61,name.equals("计算机实验室")||name.equals("行政办公室"));
@@ -238,14 +360,6 @@ final class Stage {
                     rect(19+i*5,101,51,2,0x78503d);
                 }
             }
-            if(name.equals("广播站")) {
-                for(int i=0;i<16;i++) {
-                    int h=3+rng.nextInt(9);
-                    rect(23+i*3,63-h,2,h,i<10?TEAL:LAMP);
-                }
-                rect(241,42,2,19,DARK);
-                rect(238,41,8,7,0xb54545);
-            }
             if(name.equals("旧录音室")) {
                 for(int i=0;i<5;i++) {
                     rect(222+i*10,52,9,9,DARK);
@@ -254,12 +368,6 @@ final class Stage {
                 for(int i=0;i<3;i++) {
                     rect(28+i*18,109,16,22,DARK);
                     g.setColor(new Color(0x627694)); g.fillOval(31+i*18,115,10,10);
-                }
-            }
-            if(name.equals("维修间")) {
-                for(int x=221;x<270;x+=10) {
-                    rect(x,48,2,13,0x925141);
-                    rect(x-2,47,7,4,0x9ba4ae);
                 }
             }
             if(name.equals("校园酒吧")) {
@@ -344,12 +452,7 @@ final class Stage {
      * @param torch 是否持有手电筒
      */
     void paint(Graphics2D target,String room,int x,int y,int phase,boolean left,int tick,boolean power,boolean torch) {
-        if(!last.equals(room)) {
-            last=room;
-            g=layer.createGraphics();
-            build(room);
-            g.dispose();
-        }
+        prepare(room);
         g=(Graphics2D)target.create(30,90,900,474);
         g.scale(3,3);
         g.drawImage(layer,0,0,null);

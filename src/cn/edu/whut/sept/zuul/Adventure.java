@@ -221,4 +221,9 @@ final class Adventure {
     boolean powered() {
         return powered;
     }
+
+    /** @return 门禁是否已解除 */
+    boolean released() {
+        return released;
+    }
 }
