@@ -78,4 +78,73 @@ public final class Player {
         room = history.pop();
         return true;
     }
+
+    /**
+     * 先检查负重再转移物品，同名时只取第一件。
+     * @param name 物品名
+     * @return 拾取结果
+     */
+    String take(String name) {
+        Item item = room.getItems().stream().filter(i -> i.getName().equals(name))
+                .findFirst().orElse(null);
+        if (item == null) {
+            return "No such item here.";
+        }
+        if (item.getWeight() > capacity - getWeight()) {
+            return "Too heavy! Check items or eat a cookie.";
+        }
+        room.removeItem(item);
+        bag.add(item);
+        return "Taken: " + name;
+    }
+
+    /**
+     * 在背包中查找同名物品。
+     * @param name 物品名
+     * @return 第一件匹配的物品，找不到则返回 null
+     */
+    private Item find(String name) {
+        return bag.stream().filter(i -> i.getName().equals(name)).findFirst().orElse(null);
+    }
+
+    /**
+     * 将一件或全部物品放到当前房间。
+     * @param name 物品名或 all
+     * @return 操作提示
+     */
+    String drop(String name) {
+        if (bag.isEmpty()) {
+            return "Your bag is empty.";
+        }
+        if ("all".equals(name)) {
+            bag.forEach(room::addItem);
+            bag.clear();
+            return "Dropped all items.";
+        }
+        Item item = find(name);
+        if (item == null) {
+            return "Not in your bag.";
+        }
+        bag.remove(item);
+        room.addItem(item);
+        return "Dropped: " + name;
+    }
+
+    /**
+     * 消耗一块魔法饼干，增加五点负重上限。
+     * @param name 要吃的物品名
+     * @return 负重变化或失败原因
+     */
+    String eat(String name) {
+        if (!"cookie".equals(name)) {
+            return "Only a cookie is edible.";
+        }
+        Item cookie = find(name);
+        if (cookie == null) {
+            return "Take a cookie first.";
+        }
+        bag.remove(cookie);
+        capacity += 5;
+        return "Magic cookie! Capacity: " + capacity;
+    }
 }
