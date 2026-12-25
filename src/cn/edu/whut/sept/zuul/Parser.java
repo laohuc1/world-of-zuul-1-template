@@ -29,8 +29,7 @@ public class Parser {
      * <p>空行和无法识别的命令都产生未知命令。若有第二个词，即使
      * 第一个词无效，也会保留第二个词。其余输入在当前版本中被忽略。</p>
      *
-     * @return 本轮的解析结果，可通过 {@link Command#isUnknown()} 判断命令是否已识别
-     * @throws java.util.NoSuchElementException 输入流结束且没有下一行可读时抛出
+     * @return 输入结束时返回 {@code null}，空行则返回未知命令
      */
     public Command getCommand() {
         String inputLine;
@@ -38,6 +37,9 @@ public class Parser {
         String secondWord = null;
 
         System.out.print("> ");
+        if (!reader.hasNextLine()) {
+            return null;
+        }
         inputLine = reader.nextLine();
 
         // 只在当前行中取词，避免把下一行的命令误当作本次参数。
