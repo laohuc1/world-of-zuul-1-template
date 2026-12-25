@@ -9,9 +9,8 @@ enum ExploreCommand implements GameCommand {
     /** 查看房间和物品。 */
     LOOK(null, (p, arg) -> p.getRoom().getLongDescription()
             + "\nRoom items:" + describe(p.getRoom().getItems())),
-    /** 查看背包和负重。 */
-    ITEMS(null, (p, arg) -> p.getName() + "'s bag:" + describe(p.getItems())
-            + "\nWeight: " + p.getWeight() + "/" + p.getCapacity()),
+    /** 分别列出房间与背包中的物品和重量。 */
+    ITEMS(null, (p, arg) -> inventory(p)),
     /** 回到上一个地点。 */
     BACK(null, (p, arg) -> p.back() ? p.getRoom().getLongDescription() : "No earlier room."),
     /** 拾取物品。 */
@@ -44,6 +43,19 @@ enum ExploreCommand implements GameCommand {
     /** @return 帮助中显示的命令格式 */
     String usage() {
         return word() + (argument == null ? "" : " " + argument);
+    }
+
+    /**
+     * 生成当前物品清单，地面的物品不计入玩家负重。
+     * @param player 当前玩家
+     * @return 房间总重量、玩家负重与两份清单
+     */
+    private static String inventory(Player player) {
+        List<Item> floor = player.getRoom().getItems();
+        int weight = floor.stream().mapToInt(Item::getWeight).sum();
+        return "Room items:" + describe(floor) + "\nRoom weight: " + weight
+                + "\n" + player.getName() + "'s bag:" + describe(player.getItems())
+                + "\nWeight: " + player.getWeight() + "/" + player.getCapacity();
     }
 
     /**
