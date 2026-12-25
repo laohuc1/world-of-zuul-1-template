@@ -117,33 +117,154 @@ classDiagram
 
 ### 2.1　改进后的核心类关系
 
-下图选取命令执行、游戏状态和图形界面三部分。第 1 章的类图保留了老师提供的原始结构，便于对照。
+第 1 章保留了原始工程的类图。下面按命令执行和游戏状态分成两张图，只列出与改动有关的成员。`+` 表示公开，`-` 表示私有，`~` 表示包内可见。集合类型省略部分泛型参数。
+
+#### 命令的解析与执行
+
+`Command` 保存输入，`GameCommand` 定义执行操作。图中用 `GoCommand` 代表单独实现的命令，帮助和退出命令采用相同的方式。移动命令从传入的游戏对象获取本局状态，因此不需要保存玩家或房间属性。
 
 ```mermaid
 classDiagram
+    direction TB
+    class Game {
+        -Parser parser
+        +play() void
+        -processCommand(Command command) boolean
+    }
+    class Parser {
+        -CommandWords commands
+        -Scanner reader
+        +getCommand() Command
+    }
+    class Command {
+        -String commandWord
+        -String secondWord
+        +getCommandWord() String
+        +getSecondWord() String
+    }
+    class CommandWords {
+        -Map ACTIONS$
+        ~find(String word) GameCommand$
+        +isCommand(String word) boolean
+    }
     class GameCommand {
         <<interface>>
         +execute(Game game, Command command) boolean
     }
+    class GoCommand {
+        +execute(Game game, Command command) boolean
+    }
+    class ExploreCommand {
+        <<enumeration>>
+        -String argument
+        -BiFunction action
+        ~word() String
+        ~usage() String
+    }
+    class StoryCommand {
+        <<enumeration>>
+        -String parameter
+        -BiFunction action
+        ~word() String
+    }
+    Game --> Parser : 读取输入
+    Parser ..> Command : 创建
+    Parser --> CommandWords : 识别命令
+    Game ..> CommandWords : 查找操作
+    CommandWords --> GameCommand : 注册
+    Game ..> GameCommand : 调用
     GameCommand <|.. GoCommand
     GameCommand <|.. ExploreCommand
     GameCommand <|.. StoryCommand
-    CommandWords --> GameCommand : 注册
-    Parser --> CommandWords : 识别命令
-    Parser ..> Command : 创建
-    Game --> Parser
-    Game ..> GameCommand : 调用
-    Game --> Player
+```
+
+#### 游戏状态与图形界面
+
+与原版相比，`Game` 将当前位置和移动历史交给 `Player` 管理。图中 `Player` 指向 `Room` 的连线只表示当前位置，过去到访的房间由 `history` 保存。界面中的人物坐标用于场景内移动，跨房间移动则由游戏逻辑处理。
+
+```mermaid
+classDiagram
+    direction TB
+    class Lantern {
+        ~Game game
+        ~Stage stage
+        ~Soundscape audio
+        ~String screen
+        ~start() void
+        ~travel(int index) void
+    }
+    class Stage {
+        -List obstacles
+        -int foot
+        ~free(String room, int x, int y) boolean
+    }
+    class Soundscape {
+        -Map sounds
+        -boolean on
+        ~toggle() void
+        ~play(String id) void
+    }
+    class Game {
+        -Player player
+        -Campus campus
+        -Adventure adventure
+        +getPlayer() Player
+        ~move(String direction) String
+    }
+    class Adventure {
+        -Set visited
+        -boolean powered
+        -boolean released
+        -String ending
+        ~task() String
+        ~use(String name) String
+        ~leave() String
+    }
+    class Campus {
+        -Map names
+        -Room supply
+        -boolean unpacked
+        ~openPower() void
+        ~openArchive() void
+    }
+    class Player {
+        -String name
+        -Room room
+        -Deque history
+        -List bag
+        -int capacity
+        ~move(String direction) boolean
+        ~back() boolean
+        ~take(String name) String
+        ~drop(String name) String
+        +getWeight() int
+    }
+    class Room {
+        -String description
+        -List items
+        +getExit(String direction) Room
+        ~addItem(Item item) void
+        ~removeItem(Item item) boolean
+    }
+    class Item {
+        -String name
+        -String description
+        -int weight
+        +getName() String
+        +getWeight() int
+    }
+    Lantern --> Stage : 绘制场景
+    Lantern --> Game : 操作游戏
+    Lantern --> Soundscape : 播放声音
     Game --> Adventure
+    Game --> Player
     Game --> Campus
     Adventure --> Player
     Adventure --> Campus
-    Campus --> "12" Room : 创建
+    Campus --> "12" Room : 构建地图
     Player --> "1" Room : 当前位置
     Player --> "0..*" Item : 携带
     Room --> "0..*" Item : 存放
-    Lantern --> Game
-    Lantern --> Stage : 绘制场景
 ```
 
 ### 2.2　对原有问题的复查
