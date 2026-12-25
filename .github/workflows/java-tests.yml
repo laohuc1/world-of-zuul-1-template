@@ -1,0 +1,45 @@
+name: Java Tests
+
+'on':
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Java 8 regression tests
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Temurin 8
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Compile game and tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path ci-classes | Out-Null
+          $files = Get-ChildItem -Path src,test -Recurse -File -Filter '*.java'
+          javac -encoding UTF-8 -d ci-classes $files.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+
+      - name: Run all four test suites
+        shell: pwsh
+        run: |
+          foreach ($suite in 'CommandTest','InventoryTest','AdventureTest','LanternTest') {
+            Write-Host "Running $suite"
+            java '-Djava.awt.headless=true' -cp ci-classes "cn.edu.whut.sept.zuul.$suite"
+            if ($LASTEXITCODE -ne 0) { throw "$suite failed" }
+          }
