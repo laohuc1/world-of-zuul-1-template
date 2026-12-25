@@ -24,37 +24,26 @@ public class Parser {
     }
 
     /**
-     * 显示提示符并解析一行输入，最多取前两个以空白分隔的词。
+     * 读取命令词与一个可选参数，超出长度时提示并重新读取。
+     * 空行和未注册的命令产生未知命令，具体参数要求由命令对象检查。
      *
-     * <p>空行和无法识别的命令都产生未知命令。若有第二个词，即使
-     * 第一个词无效，也会保留第二个词。其余输入在当前版本中被忽略。</p>
-     *
-     * @return 输入结束时返回 {@code null}，空行则返回未知命令
+     * @return 解析出的命令，输入结束时返回 {@code null}
      */
     public Command getCommand() {
-        String inputLine;
-        String commandWord = null;
-        String secondWord = null;
-
-        System.out.print("> ");
-        if (!reader.hasNextLine()) {
-            return null;
-        }
-        inputLine = reader.nextLine();
-
-        // 只在当前行中取词，避免把下一行的命令误当作本次参数。
-        Scanner tokenizer = new Scanner(inputLine);
-        if (tokenizer.hasNext()) {
-            commandWord = tokenizer.next();
-            if (tokenizer.hasNext()) {
-                secondWord = tokenizer.next();
+        while (true) {
+            System.out.print("> ");
+            if (!reader.hasNextLine()) {
+                return null;
             }
-        }
-
-        if (commands.isCommand(commandWord)) {
-            return new Command(commandWord, secondWord);
-        } else {
-            return new Command(null, secondWord);
+            try (Scanner line = new Scanner(reader.nextLine())) {
+                String word = line.hasNext() ? line.next() : null;
+                String argument = line.hasNext() ? line.next() : null;
+                if (line.hasNext()) {
+                    System.out.println("Too many arguments. Type help for usage.");
+                    continue;
+                }
+                return new Command(commands.isCommand(word) ? word : null, argument);
+            }
         }
     }
 
