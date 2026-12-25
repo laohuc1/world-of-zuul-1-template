@@ -1,46 +1,52 @@
 package cn.edu.whut.sept.zuul;
 
-/**
- * 管理游戏支持的命令词。
- *
- * <p>解析输入和打印帮助使用同一份列表。方向由 {@link Room} 的出口决定，
- * 因此 {@code east} 等方向词不在命令列表中。</p>
- */
-public class CommandWords {
-    /** 按照帮助信息中的显示顺序排列的命令词。 */
-    private static final String[] VALID_COMMANDS = {
-        "go", "quit", "help"
-    };
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-    /**
-     * 创建命令词查询对象，所有实例共享同一份命令列表。
-     */
+/** 解析、执行和帮助使用同一份命令表，按注册顺序显示命令。 */
+public class CommandWords {
+    /** 命令对象不保存单局游戏的状态，可在游戏之间共享。 */
+    private static final Map<String, GameCommand> ACTIONS = new LinkedHashMap<>();
+
+    static {
+        ACTIONS.put("go", new GoCommand());
+        ACTIONS.put("quit", new QuitCommand());
+        ACTIONS.put("help", new HelpCommand());
+    }
+
+    /** 创建命令词查询对象。 */
     public CommandWords() {
-        // 命令词在类加载时初始化，实例无需额外配置。
     }
 
     /**
-     * 检查输入的第一个词是否与某个命令词完全一致。
+     * 查找命令对应的操作。
      *
-     * @param word 待检查的词，输入为空行时可传入 {@code null}
-     * @return 区分大小写，匹配时返回 {@code true}，否则返回 {@code false}
+     * @param word 输入的命令词，允许为空
+     * @return 对应的操作，未注册时返回 {@code null}
+     */
+    static GameCommand find(String word) {
+        return ACTIONS.get(word);
+    }
+
+    /**
+     * 检查命令词，区分大小写。
+     *
+     * @param word 待检查的命令词
+     * @return 已注册时返回 {@code true}
      */
     public boolean isCommand(String word) {
-        for (int i = 0; i < VALID_COMMANDS.length; i++) {
-            // 从已知的命令词调用 equals，空行传入的 null 也能直接比较。
-            if (VALID_COMMANDS[i].equals(word)) {
-                return true;
-            }
-        }
-        return false;
+        return find(word) != null;
     }
 
-    /**
-     * 将全部命令词按列表顺序打印在同一行，随后换行。
-     */
+    /** 按注册顺序打印所有命令。 */
     public void showAll() {
-        for (String command : VALID_COMMANDS) {
-            System.out.print(command + "  ");
+        printCommands();
+    }
+
+    /** 输出命令列表，供帮助命令及原有解析器使用。 */
+    static void printCommands() {
+        for (String word : ACTIONS.keySet()) {
+            System.out.print(word + "  ");
         }
         System.out.println();
     }
