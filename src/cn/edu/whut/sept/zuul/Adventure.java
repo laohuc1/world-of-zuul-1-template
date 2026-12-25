@@ -216,4 +216,9 @@ final class Adventure {
     boolean seen(Room room) {
         return visited.contains(room);
     }
+
+    /** @return 应急电池是否已安装 */
+    boolean powered() {
+        return powered;
+    }
 }

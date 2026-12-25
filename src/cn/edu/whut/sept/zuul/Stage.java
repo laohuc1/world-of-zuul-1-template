@@ -210,7 +210,28 @@ final class Stage {
         int f=left?-1:1;
         rect(x-2+f,y-17,1,2,DARK);
         rect(x+2+f,y-17,1,2,DARK);
+        rect(x-5,y-14,10,2,npc?0xb45752:0xffda72);
+        rect(x-6,y-21,2,7,0x111728);
+        rect(x+4,y-21,2,6,0x111728);
+        rect(x-2,y-21,3,3,0x111728);
+        rect(x-4,y-23,5,1,0x41516a);
+        rect(x-f*6-1,y-11,3,6,0x223958);
+        rect(x-1,y-12,1,7,0x89502a);
+        rect(x-4,y-7,2,1,0xffebb3);
+        rect(x+2,y-7,2,1,0xffebb3);
         rect(x+f*7-2,y-9,4,2,npc?0xba7978:0xfffbd0);
+    }
+
+    /** 按画布比例绘制两层有视差的斜雨。 */
+    static void rain(Graphics2D g,int width,int height,int tick) {
+        int factor=width>400?3:1;
+        for(int i=0;i<135;i++) {
+            int speed=2+i%4;
+            int a=Math.floorMod(131*i-factor*tick/2,width);
+            int b=(i*79+tick*speed*factor)%height;
+            g.setColor(new Color(161,213,246,22+speed*9));
+            g.drawLine(a,b,a-factor,b+speed*factor);
+        }
     }
 
     /** 合成当前房间和人物。 */
@@ -226,7 +247,27 @@ final class Stage {
         g.drawImage(layer,0,0,null);
         if(room.equals("校园酒吧")) person(193,78,0,true,true);
         person(x,y,phase,false,left);
-        // LIGHT
+        boolean wet=room.equals("大学正门")||room.equals("雨庭");
+        g.setColor(new Color(1,5,30,power?16:65));
+        g.fillRect(0,0,300,158);
+        if(power) {
+            for(int a:new int[]{28,272}) halo(a,29,91,LAMP,85);
+        }
+        if(wet) {
+            rain(g,300,158,tick);
+            for(int i=0;i<9;i++) {
+                int radius=(tick+i*53)%36;
+                g.setColor(new Color(136,213,255,115-3*radius));
+                g.drawOval(12+(i*83)%272-radius/3,60+(i*59)%90,radius*2/3,radius/5);
+            }
+        }
+        halo(x,y-10,30,LAMP,56);
+        if(torch) {
+            int dir=left?-1:1;
+            for(int i=0;i<5;i++) halo(x+dir*(9+9*i),y-9,7+i*4,LAMP,48-i*5);
+        }
+        if(room.equals("广播站")||room.equals("旧录音室"))
+            halo(101,19,13,0xff4841,105+(int)(60*Math.sin(tick*.12)));
         g.dispose();
     }
 }

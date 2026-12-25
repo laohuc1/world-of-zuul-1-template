@@ -45,6 +45,7 @@ public final class Lantern extends JPanel {
                 Runnable action = hit();
                 if (action != null) {
                     targets.clear();
+                    audio.play("click");
                     action.run();
                     repaint();
                 }
@@ -125,7 +126,8 @@ public final class Lantern extends JPanel {
         else if(room()==game.campus().outside) button(g,"确认离校",968,569,262,45,true,()->open("leave"));
         else button(g,"查看现场",968,569,262,45,false,this::inspect);
         button(g,"暂停   ESC",968,631,262,43,false,()->open("pause"));
-        // HUD
+        button(g,audio.label(),1120,24,130,40,false,audio::toggle);
+        text(g,game.story().powered()?"应急供电":"停电中",1012,50,17,game.story().powered()?AQUA:GOLD);
         if(!overlay.isEmpty()) modal(g);
     }
 
@@ -296,6 +298,7 @@ public final class Lantern extends JPanel {
         }
     }
 
+    final Soundscape audio=new Soundscape();
     final Stage stage = new Stage();
     final String[] dirs={"north","east","south","west"};
     final String[] compass={"北","东","南","西"};
@@ -328,6 +331,7 @@ public final class Lantern extends JPanel {
     /** 沿地图已有的出口移动。 */
     void travel(int index) {
         if(room().getExit(dirs[index])==null) return;
+        audio.play("door");
         game.move(dirs[index]);
         arrive();
     }
@@ -366,6 +370,7 @@ public final class Lantern extends JPanel {
         int vy=(keys.contains(83)||keys.contains(40)?1:0)-(keys.contains(87)||keys.contains(38)?1:0);
         if(vx==0 && vy==0) return;
         if(vx!=0) left=vx<0;
+        if(tick%12==0) audio.play("step");
         phase=1+(tick/6)%2;
         int a=x+vx*2, b=y+vy*2;
         if(b>=78 && b<=98 || a>=94 && a<=205) x=Math.max(9,Math.min(291,a));
@@ -380,7 +385,18 @@ public final class Lantern extends JPanel {
     void play(Graphics2D g) {
         text(g,"最后一盏灯",30,53,27,GOLD);
         text(g,"/    "+name(room()),208,53,22,WHITE);
-        stage.paint(g,name(room()),x,y,phase,left,tick,false,false);
+        stage.paint(g,name(room()),x,y,phase,left,tick,game.story().powered(),
+                game.getPlayer().getItems().stream().anyMatch(i->i.getName().equals("torch")));
+        int k=0;
+        for(Item item:room().getItems()) {
+            int ix=465+(int)((k-(room().getItems().size()-1)/2.0)*49);
+            int iy=412+(int)(3*Math.sin(tick*.1+k));
+            g.setColor(new Color(4,12,24,210));
+            g.fillRect(ix-5,iy-5,44,43);
+            icon(g,Arrays.asList(IDS).indexOf(item.getName()),ix,iy);
+            targets.put(new Rectangle(ix-5,iy-5,44,43),()->open("floor"));
+            k++;
+        }
         int[] bx={410,786,410,38}, by={96,332,519,332};
         for(int i=0;i<4;i++) {
             Room next=room().getExit(dirs[i]);
@@ -452,6 +468,8 @@ public final class Lantern extends JPanel {
         g.drawImage(night,0,0,1280,720,null);
         g.setPaint(new GradientPaint(0,0,new Color(1,10,23,231),780,0,new Color(2,13,26,0)));
         g.fillRect(0,0,1280,720);
+        Stage.rain(g,1280,720,tick);
+        button(g,audio.label(),1120,24,130,40,false,audio::toggle);
         text(g,"WORLD OF ZUUL    /    夜 巡 档 案",88,125,16,AQUA);
         g.setColor(GOLD);
         g.fillRect(90,154,48,4);
