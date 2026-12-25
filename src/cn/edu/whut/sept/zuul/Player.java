@@ -147,4 +147,13 @@ public final class Player {
         capacity += 5;
         return "Magic cookie! Capacity: " + capacity;
     }
+
+    /**
+     * 移除被机关消耗的物品，释放背包重量。
+     * @param name 物品名
+     * @return 成功移除时为真
+     */
+    boolean consume(String name) {
+        return bag.remove(find(name));
+    }
 }
