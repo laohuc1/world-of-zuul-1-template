@@ -15,6 +15,8 @@ public class Game {
 
     /** 负责记录位置与背包的玩家。 */
     private final Player player;
+    /** 本局的校园地图。 */
+    private final Campus campus;
 
     /**
      * 建立校园地图、设置起点并准备读取玩家输入。
@@ -28,49 +30,9 @@ public class Game {
      * @param random 决定饼干的初始位置
      */
     Game(java.util.Random random) {
-        player = new Player("Explorer", createRooms(random));
+        campus = new Campus(random);
+        player = new Player("周澈", campus.outside);
         parser = new Parser();
-    }
-
-    /**
-     * 创建五个地点并连接各个出口。正门通向演讲厅、校园酒吧和实验室，
-     * 办公室需要经过实验室才能到达。
-     * @param random 放置魔法饼干的随机源
-     * @return 玩家起点
-     */
-    private Room createRooms(java.util.Random random) {
-        Room outside, theater, pub, lab, office;
-
-        outside = new Room("outside the main entrance of the university");
-        theater = new Room("in a lecture theater");
-        pub = new Room("in the campus pub");
-        lab = new Room("in a computing lab");
-        office = new Room("in the computing admin office");
-
-        // setExit 只建立单向连接，往返路线需要分别指定两个方向。
-        outside.setExit("east", theater);
-        outside.setExit("south", lab);
-        outside.setExit("west", pub);
-
-        theater.setExit("west", outside);
-        pub.setExit("east", outside);
-
-        lab.setExit("north", outside);
-        lab.setExit("east", office);
-        office.setExit("west", lab);
-
-        outside.addItem(new Item("map", "Campus map", 1));
-        outside.addItem(new Item("torch", "Pocket flashlight", 2));
-        theater.addItem(new Item("book", "Lecture notes", 3));
-        pub.addItem(new Item("mug", "Campus souvenir", 1));
-        lab.addItem(new Item("battery", "Backup power supply", 12));
-        office.addItem(new Item("key", "Brass key", 1));
-
-        // 每局只放一块饼干，所有候选房间都可以从起点走到。
-        Room[] rooms = {outside, theater, pub, lab, office};
-        rooms[random.nextInt(rooms.length)].addItem(
-                new Item("cookie", "Magic cookie: +5 capacity", 1));
-        return outside;
     }
 
     /**
