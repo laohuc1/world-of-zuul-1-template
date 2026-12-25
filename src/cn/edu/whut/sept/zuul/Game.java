@@ -13,22 +13,23 @@ public class Game {
     /** 读取玩家输入并提供可用命令列表的解析器。 */
     private Parser parser;
 
-    /** 玩家当前所在的房间，移动失败时保持不变。 */
-    private Room currentRoom;
+    /** 负责记录位置与背包的玩家。 */
+    private final Player player;
 
     /**
      * 建立校园地图、设置起点并准备读取玩家输入。
      */
     public Game() {
-        createRooms();
+        player = new Player("Explorer", createRooms());
         parser = new Parser();
     }
 
     /**
      * 创建五个地点并连接各个出口。正门通向演讲厅、校园酒吧和实验室，
      * 办公室需要经过实验室才能到达。
+     * @return 玩家起点
      */
-    private void createRooms() {
+    private Room createRooms() {
         Room outside, theater, pub, lab, office;
 
         outside = new Room("outside the main entrance of the university");
@@ -49,7 +50,7 @@ public class Game {
         lab.setExit("east", office);
         office.setExit("west", lab);
 
-        currentRoom = outside;
+        return outside;
     }
 
     /**
@@ -75,7 +76,7 @@ public class Game {
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getRoom().getLongDescription());
     }
 
     /**
@@ -100,11 +101,11 @@ public class Game {
      * @return 新房间的描述或无法移动的提示
      */
     String move(String direction) {
-        Room next = currentRoom.getExit(direction);
-        if (next == null) {
-            return "There is no door!";
-        }
-        currentRoom = next;
-        return currentRoom.getLongDescription();
+        return player.move(direction) ? player.getRoom().getLongDescription() : "There is no door!";
+    }
+
+    /** @return 本局玩家 */
+    public Player getPlayer() {
+        return player;
     }
 }
