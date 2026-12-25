@@ -5,6 +5,8 @@ import java.util.function.BiFunction;
 
 /** 将剧情指令绑定到本局任务，界面也可直接调用任务方法。 */
 enum StoryCommand implements GameCommand {
+    /** 与附近的人交谈。 */
+    TALK(null, (a, arg) -> a.talk()),
     /** 查看目标。 */
     TASK(null, (a, arg) -> a.task()),
     /** 当前提示。 */

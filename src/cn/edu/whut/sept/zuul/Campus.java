@@ -38,10 +38,10 @@ final class Campus {
      * @param random 选择魔法饼干所在地点
      */
     Campus(Random random) {
-        outside = place("大学正门", "门禁屏幕一片漆黑。东边教室的钟停了，西边酒吧还有人影。");
+        outside = place("大学正门", "门禁上贴着应急操作规程。东边教室的钟停了，西边酒吧还有人影。");
         theater = place("阶梯教室", "黑板上有一行粉笔字：门锁先读钟点，再读分钟。北门通往钟楼。");
         pub = place("校园酒吧", "值班员林遥在烛光下拆一台收音机。北面是广播站，西面是雨庭。");
-        lab = place("计算机实验室", "地板有拖动电池的痕迹，向南延伸到一扇上锁的铁门。钥匙在东边办公室。 (computing lab)");
+        lab = place("计算机实验室", "地板有拖动电池的痕迹，向南延伸到一扇铁门。钥匙在东边办公室。 (computing lab)");
         office = place("行政办公室", "抽屉里贴着标签：配电室备用钥匙。");
         garden = place("雨庭", "雨水不断灌进电缆井，石阶上的水线还在升高。");
         library = place("图书馆", "借阅卡背面写着：广播站的应急密码，是校园停电的那一刻。");
@@ -62,6 +62,7 @@ final class Campus {
         link(pub, "south", workshop, "north");
         link(workshop, "east", lab, "west");
 
+        archive.addItem(new Item("tape", "值班录音，带到广播站播放", 1));
         outside.addItem(new Item("map", "Campus map", 1));
         outside.addItem(new Item("torch", "Pocket flashlight", 2));
         theater.addItem(new Item("book", "Lecture notes", 3));

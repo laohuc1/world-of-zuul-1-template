@@ -17,6 +17,39 @@ final class Adventure {
     private boolean released;
     /** 结局文字，空串表示仍在探索。 */
     private String ending = "";
+    /** 林遥是否说出暗门的位置。 */
+    private boolean informed;
+    /** 值班录音是否已经播出。 */
+    private boolean broadcast;
+
+    /** @return 当前地点的对话，按任务状态更新 */
+    String talk() {
+        Room room = player.getRoom();
+        if (room == campus.pub) {
+            informed = true;
+            if (broadcast) {
+                return "林遥：收到救援队的回电了。他们知道该往哪里走了。";
+            }
+            return "林遥：停电前，师傅去雨庭巡查了。他有个习惯，值班时总开着录音机。"
+                    + "带上正门的 torch，在广播站 use torch 照一下西墙的接缝。";
+        }
+        if (room == campus.radio && powered) {
+            return broadcast ? "对讲机：已找到被困的许师傅，正在撤离。"
+                    : "对讲机：这里是救援队。我们需要确认最后一段值班录音。";
+        }
+        return "附近无人应答。酒吧还有烛光。";
+    }
+
+    /** @return 玩家已发现的支线线索 */
+    private String clue() {
+        if (broadcast) {
+            return "录音已播出，救援队已收到坐标。";
+        }
+        if (campus.radio.getExit("west") != null) {
+            return "旧录音室里有 tape。供电后在广播站 use tape。";
+        }
+        return informed ? "到广播站 use torch 照西墙。" : "去酒吧用 talk 向林遥打听求救声。";
+    }
 
     /**
      * 从正门开始记录足迹。
@@ -57,6 +90,11 @@ final class Adventure {
 
     /** @return 主线阶段和下一目标 */
     String task() {
+        return finished() ? objective() : objective() + "\n可选 · " + clue();
+    }
+
+    /** @return 主线进度 */
+    private String objective() {
         if (finished()) {
             return "4/4 " + ending;
         }
@@ -99,6 +137,24 @@ final class Adventure {
             return "背包中没有 " + name + "。";
         }
         Room here = player.getRoom();
+        if ("torch".equals(name) && here == campus.radio) {
+            if (!informed) {
+                return "西墙传来轻响。去酒吧问问林遥，输入 talk。";
+            }
+            campus.openArchive();
+            return "光斑照出墙缝里的铜扣。西墙滑开，go west 进入旧录音室。";
+        }
+        if ("tape".equals(name) && here == campus.radio) {
+            if (!powered) {
+                return "磁带机还没有电。";
+            }
+            if (broadcast) {
+                return "录音已经播出。";
+            }
+            broadcast = true;
+            return "磁带沙沙响起。许师傅：雨庭的电缆井进水了，我切断了总闸。"
+                    + "我在雨庭西侧，请派人来。\n救援队：收到，马上出发！";
+        }
         if ("key".equals(name) && here == campus.lab) {
             if (here.getExit("south") != null) {
                 return "南门已经打开。";
@@ -143,6 +199,10 @@ final class Adventure {
     String leave() {
         if (player.getRoom() != campus.outside || !released) {
             return task();
+        }
+        if (broadcast) {
+            ending = "隐藏结局 · 最后一盏灯。你和林遥在门口等到许师傅。他关掉手电，说：天亮了。";
+            return ending;
         }
         ending = "普通结局 · 破晓。你走出校门，身后的广播还在重复那句警告。";
         return ending;
