@@ -26,27 +26,28 @@ final class Stage {
             desk(17,56,72,false);
             desk(207,56,72,false);
             for(int x:new int[]{26,217}) {
-                rect(x,51,52,14,DARK);
+                foot=71; rect(x,51,52,14,DARK);
                 for(int j=0;j<12;j++) {
                     rect(x+2+j*4,53,2,10,0x426484);
                     rect(x+2+j*4,53+rng.nextInt(8),2,3,j<6?TEAL:LAMP);
                 }
+                foot=0;
             }
             desk(223,122,52,true);
-            rect(263,100,2,25,DARK);
+            foot=137; rect(263,100,2,25,DARK);
             rect(259,99,10,9,0xd24755);
-            halo(263,102,22,0xf94954,96);
+            foot=0; halo(263,102,22,0xf94954,96);
         } else if(lab) {
             for(int x=10;x<292;x+=47) window(x,6,false);
             for(int x:new int[]{20,203}) for(int y:new int[]{55,117}) {
                 desk(x,y,77,true);
                 for(int i=0;i<2;i++) {
                     int a=x+6+i*25;
-                    rect(a,y-7,19,12,DARK);
+                    foot=y+15; rect(a,y-7,19,12,DARK);
                     rect(a+1,y-6,17,9,0x17617c);
                     for(int k=0;k<3;k++) rect(a+3,y-5+k*2,4+rng.nextInt(8),1,TEAL);
                     rect(a,y+6,16,2,DARK);
-                    halo(a+8,y,21,TEAL,71);
+                    foot=0; halo(a+8,y,21,TEAL,71);
                 }
             }
         } else {
@@ -61,10 +62,10 @@ final class Stage {
             desk(214,120,64,false);
             for(int x:new int[]{28,54,233,259}) {
                 int y=x<90?119:55;
-                rect(x,y,23,20,0x6d4130);
+                foot=y+20; rect(x,y,23,20,0x6d4130);
                 rect(x+2,y+2,19,8,0xbb663c);
                 rect(x+8,y+7,7,5,0xffbd58);
-                obstacles.add(new Rectangle(x,y,23,20));
+                foot=0; obstacles.add(new Rectangle(x,y,23,20));
             }
             for(int x=0;x<300;x+=10) rect(x,43,6,4,0xdeb242);
         }
@@ -72,6 +73,38 @@ final class Stage {
     }
 
     private final BufferedImage layer=new BufferedImage(300,158,BufferedImage.TYPE_INT_RGB);
+    // 布景像素记录物体落地点，光晕和倒影不参与遮挡。
+    private final int[][] depth=new int[158][300];
+    private int foot;
+
+    /** 只裁掉被前景覆盖的角色像素，保留枝叶间隙和设备边缘。
+     * @param x 角色中心
+     * @param y 角色脚底
+     * @param phase 动画帧
+     * @param left 朝向
+     */
+    private void drawPlayer(int x,int y,int phase,boolean left) {
+        Graphics2D scene=g;
+        g=(Graphics2D)scene.create();
+        java.awt.geom.Path2D visible=new java.awt.geom.Path2D.Double();
+        int end=Math.min(300,x+11);
+        for(int row=Math.max(0,y-27);row<Math.min(158,y+4);row++) {
+            int start=-1;
+            for(int col=Math.max(0,x-11);col<=end;col++) {
+                if(col<end && depth[row][col]<=y) {
+                    if(start<0) start=col;
+                } else if(start>=0) {
+                    visible.append(new Rectangle(start,row,col-start,1),false);
+                    start=-1;
+                }
+            }
+        }
+        g.clip(visible);
+        person(x,y,phase,false,left);
+        g.dispose();
+        g=scene;
+    }
+
     private String last="";
     private final java.util.List<Rectangle> obstacles=new java.util.ArrayList<>();
 
@@ -97,6 +130,7 @@ final class Stage {
     private void prepare(String room) {
         if(last.equals(room)) return;
         obstacles.clear();
+        for(int[] row:depth) java.util.Arrays.fill(row,0);
         g=layer.createGraphics();
         build(room);
         g.dispose();
@@ -117,6 +151,10 @@ final class Stage {
     private void rect(int x,int y,int w,int h,int color) {
         g.setColor(new Color(color));
         g.fillRect(x,y,w,h);
+        if(foot>0 && x<300 && x+w>0) {
+            for(int row=Math.max(0,y);row<Math.min(y+h,158);row++)
+                java.util.Arrays.fill(depth[row],Math.max(0,x),Math.min(300,x+w),foot);
+        }
     }
 
     /**
@@ -141,6 +179,7 @@ final class Stage {
      */
     private void shelf(int x,int y,boolean bottles) {
         obstacles.add(new Rectangle(x,y,46,38));
+        foot=y+38;
         rect(x-1,y-1,48,40,DARK);
         for (int j=0;j<3;j++) {
             rect(x,y+12*j,46,2,0x956052);
@@ -152,6 +191,7 @@ final class Stage {
             }
         }
         rect(x,y+36,46,2,0x794d44);
+        foot=0;
     }
 
     /**
@@ -181,6 +221,7 @@ final class Stage {
      */
     private void desk(int x,int y,int w,boolean pc) {
         obstacles.add(new Rectangle(x,y,w,15));
+        foot=y+15;
         rect(x-2,y+4,w+6,14,0x102134);
         rect(x,y,w,15,DARK);
         rect(x+1,y+1,w-2,8,0x926359);
@@ -197,6 +238,7 @@ final class Stage {
             rect(x+w-18,y+5,13,2,0x273849);
             halo(x+w-12,y,18,TEAL,63);
         }
+        foot=0;
     }
 
     /**
@@ -206,13 +248,13 @@ final class Stage {
      */
     private void lamp(int x,int y) {
         obstacles.add(new Rectangle(x-4,y-4,9,6));
-        rect(x-4,y,9,2,DARK);
+        foot=y+2; rect(x-4,y,9,2,DARK);
         rect(x-1,y-30,3,31,DARK);
         rect(x-4,y-37,9,10,DARK);
         rect(x-6,y-38,13,2,0x375575);
         rect(x-3,y-35,7,7,0xffb94b);
         rect(x-2,y-35,4,6,0xfff6c8);
-        halo(x,y-31,35,LAMP,115);
+        foot=0; halo(x,y-31,35,LAMP,115);
         halo(x,y,25,LAMP,70);
         for(int i=0;i<14;i++) rect(x-5+rng.nextInt(9),y+3+rng.nextInt(20),rng.nextInt(6),1,0xd59b60);
     }
@@ -224,6 +266,7 @@ final class Stage {
      */
     private void tree(int x,int y) {
         obstacles.add(new Rectangle(x-5,y-6,10,9));
+        foot=y+3;
         rect(x-4,y-30,9,32,0x112034);
         rect(x+2,y-26,2,25,0x374260);
         for(int i=0;i<160;i++) {
@@ -233,6 +276,7 @@ final class Stage {
                 rect(x+a-3,y+b-38,5,2,b>4?0x195065:0x276879);
             }
         }
+        foot=0;
     }
 
     /**
@@ -362,12 +406,13 @@ final class Stage {
             }
             if(name.equals("旧录音室")) {
                 for(int i=0;i<5;i++) {
-                    rect(222+i*10,52,9,9,DARK);
+                    foot=71; rect(222+i*10,52,9,9,DARK);
                     rect(223+i*10,53,7,3,0xb3855a);
                 }
                 for(int i=0;i<3;i++) {
-                    rect(28+i*18,109,16,22,DARK);
+                    foot=137; rect(28+i*18,109,16,22,DARK);
                     g.setColor(new Color(0x627694)); g.fillOval(31+i*18,115,10,10);
+                    foot=0;
                 }
             }
             if(name.equals("校园酒吧")) {
@@ -471,9 +516,10 @@ final class Stage {
                 g.drawOval(12+(i*83)%272-radius/3,60+(i*59)%90,radius*2/3,radius/5);
             }
         }
-        if(room.equals("校园酒吧")) person(193,78,0,true,true);
+        if(room.equals("校园酒吧") && y>=78) person(193,78,0,true,true);
         halo(x,y-10,30,LAMP,56);
-        person(x,y,phase,false,left);
+        drawPlayer(x,y,phase,left);
+        if(room.equals("校园酒吧") && y<78) person(193,78,0,true,true);
         if(torch) {
             int dir=left?-1:1;
             for(int i=0;i<5;i++) halo(x+dir*(9+9*i),y-9,7+i*4,LAMP,48-i*5);

@@ -107,6 +107,23 @@ public final class LanternTest {
         click(389,597);
     }
 
+    /** 对比同一前景在玩家走近前后的像素。
+     * @param room 场景
+     * @param x 前景横坐标
+     * @param feet 玩家落脚点
+     * @param sample 取样纵坐标
+     */
+    private void depth(String room,int x,int feet,int sample) {
+        Graphics2D g=image.createGraphics();
+        app.stage.paint(g,room,150,90,0,false,0,false,false);
+        int before=image.getRGB(31+3*x,91+3*sample);
+        app.stage.paint(g,room,x,feet,0,false,0,false,false);
+        int after=image.getRGB(31+3*x,91+3*sample);
+        g.dispose();
+        if(Math.abs((before&255)-(after&255))>55 || Math.abs((before>>16&255)-(after>>16&255))>65)
+            throw new AssertionError("foreground "+room+x);
+    }
+
     /**
      * 在 Swing 事件线程中执行。
      * @param args 不读取命令行参数
@@ -121,6 +138,9 @@ public final class LanternTest {
                     || stage.free("大学正门",90,134) || stage.free("计算机实验室",59,123)) {
                 throw new AssertionError("furniture collision");
             }
+            test.depth("广播站",263,119,104);
+            test.depth("雨庭",230,115,103);
+            test.depth("雨庭",18,120,106);
             test.route(false);
             test.route(true);
             System.out.println("GUI tests passed: both endings.");
