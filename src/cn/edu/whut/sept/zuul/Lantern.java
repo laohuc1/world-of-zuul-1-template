@@ -84,7 +84,83 @@ public final class Lantern extends JPanel {
         return null;
     }
 
-    /** 让提示文字与图形按钮对应。 */
+    /**
+     * 两种结局用相同的校园天际线，分别表现雨幕与天光。
+     * @param g 绘图上下文
+     */
+    void ending(Graphics2D g) {
+        boolean rescued=message.startsWith("隐藏");
+        g.setPaint(new GradientPaint(0,0,new Color(rescued?0x494675:0x0a2137),
+                0,504,new Color(rescued?0xffb779:0x367d8e)));
+        g.fillRect(0,0,1280,720);
+        Random r=new Random(217);
+        g.setColor(new Color(rescued?0xffeba6:0xa7d5dc));
+        g.fillOval(906,186,138,138);
+        for(int i=0;i<44;i++) {
+            int x=r.nextInt(1280),y=r.nextInt(350);
+            g.setColor(new Color(255,239,202,44));
+            g.fillRect(x,y,20+r.nextInt(160),3+r.nextInt(5));
+        }
+        for(int j=0;j<2;j++) for(int x=0;x<1280;x+=80) {
+            int y=365+j*91+r.nextInt(96);
+            g.setColor(new Color(j==0?0x354360:0x19283e));
+            g.fillRect(x,y,88,320);
+            for(int i=0;i<7;i++) {
+                g.setColor(new Color(r.nextInt(5)==0?0xffc373:0x54627b));
+                g.fillRect(x+7+i*10,y+15,5,9);
+            }
+        }
+        g.setColor(INK);
+        g.fillRect(814,291,112,298);
+        g.fillRect(801,281,138,14);
+        g.fillPolygon(new int[]{798,870,941},new int[]{282,194,282},3);
+        g.setColor(GOLD);
+        g.fillOval(842,313,56,56);
+        g.setColor(INK);
+        g.drawLine(870,341,870,319);
+        g.drawLine(870,341,882,353);
+        for(int y=396;y<536;y+=40) for(int x=834;x<922;x+=30) {
+            g.setColor(rescued?GOLD:EDGE);g.fillRect(x,y,12,22);
+        }
+        g.setColor(INK);g.fillRect(0,566,1280,154);
+        if(!rescued) Stage.rain(g,1280,720,tick);
+        g.setPaint(new GradientPaint(0,0,INK,860,0,new Color(8,19,33,0)));
+        g.fillRect(0,0,1280,720);
+        text(g,rescued?"02  /  隐藏结局":"01  /  普通结局",102,178,20,AQUA);
+        text(g,rescued?"最后一盏灯":"破晓",99,277,64,GOLD);
+        wrap(g,message.substring(message.indexOf("。")+1),105,352,536,20,WHITE);
+        button(g,"再次夜巡",104,572,200,54,true,this::start);
+        button(g,"返回标题",321,572,200,54,false,()->screen="title");
+    }
+
+    /**
+     * 说话人头像与场景分离，避免遮挡出口。
+     * @param g 绘图上下文
+     */
+    void dialogue(Graphics2D g) {
+        boolean speaking=message.startsWith("林遥")||message.startsWith("对讲机")||message.startsWith("磁带");
+        int leftEdge=speaking?125:38;
+        if(speaking) {
+            g.setColor(EDGE);
+            g.fillRect(31,584,76,80);
+            g.setColor(new Color(0x14273e));
+            g.fillRect(33,586,72,76);
+            if(message.startsWith("林遥")) {
+                g.setColor(AQUA);g.fillRect(46,638,47,24);
+                g.setColor(new Color(0xefb889));g.fillRect(51,607,35,31);
+                g.setColor(INK);g.fillRect(46,597,45,14);g.fillRect(43,605,10,37);
+                g.fillRect(85,604,9,34);g.fillRect(58,618,5,5);g.fillRect(76,618,5,5);
+                g.setColor(new Color(0xce665b));g.fillRect(51,636,37,7);
+            } else icon(g,7,52,610);
+        }
+        wrap(g,message,leftEdge,606,918-leftEdge,message.length()>77?16:18,WHITE);
+    }
+
+    /**
+     * 让提示文字与图形按钮对应。
+     * @param s 待绘制或转换的文字
+     * @return 处理后的界面文字
+     */
     String guide(String s) {
         String[][] terms={
             {"go south","向南"},{"go north","向北"},{"go east","向东"},{"go west","向西"},
@@ -95,11 +171,21 @@ public final class Lantern extends JPanel {
             {"用 talk","通过交谈"},{"battery","电池"},{"cookie","饼干"},{"torch","手电筒"},
             {"tape","磁带"},{"key","钥匙"},{"items","背包"},{"look","查看物品"},{"back","回退"}
         };
+        s=s.replace("在实验室输入 use key","在实验室打开背包，使用钥匙")
+                .replace("去办公室拿 key","去办公室拿钥匙")
+                .replace("去酒吧用 talk 向林遥打听求救声。","到酒吧与林遥交谈，打听求救声。")
+                .replace("输入 use battery","在背包中安装电池")
+                .replace("在正门、教室、酒吧、实验室或办公室 look。找到 cookie 后 take cookie，再 eat cookie。",
+                        "饼干在正门、教室、酒吧、实验室或办公室中的一处。拾取后打开背包食用。")
+                .replace("，输入 talk","，点击交谈");
         for(String[] pair:terms) s=s.replace(pair[0],pair[1]);
-        return s;
+        return s.replace("输入使用","使用").replace("输入 安装","安装").replace("输入 使用","使用").replace("输入 四位","输入四位").replace("通过交谈 向","通过交谈向").replace("输入 向","向");
     }
 
-    /** 房间线索和任务按钮始终可用。 */
+    /**
+     * 房间线索和任务按钮始终可用。
+     * @param g 绘图上下文
+     */
     void panel(Graphics2D g) {
         Adventure story=game.story();
         Player p=game.getPlayer();
@@ -142,14 +228,20 @@ public final class Lantern extends JPanel {
         else say("已经回到了最初的位置。");
     }
 
-    /** 打开浮层时停止移动。 */
+    /**
+     * 打开浮层时停止移动。
+     * @param page 打开的面板
+     */
     void open(String page) {
         keys.clear();
         overlay=page;
         code="";
     }
 
-    /** 返回场景并显示操作反馈。 */
+    /**
+     * 返回场景并显示操作反馈。
+     * @param line 交互结果
+     */
     void say(String line) {
         open("");
         message=guide(line);
@@ -161,7 +253,10 @@ public final class Lantern extends JPanel {
         if(game.story().finished()) screen="ending";
     }
 
-    /** 处理密码键盘，输错可重试。 */
+    /**
+     * 处理密码键盘，输错可重试。
+     * @param value 按键内容
+     */
     void type(String value) {
         if(value.equals("清除")) code="";
         else if(value.equals("确认")) {
@@ -169,7 +264,10 @@ public final class Lantern extends JPanel {
         } else if(code.length()<4) code+=value;
     }
 
-    /** 统一绘制背包、地图、暂停和密码面板。 */
+    /**
+     * 统一绘制背包、地图、暂停和密码面板。
+     * @param g 绘图上下文
+     */
     void modal(Graphics2D g) {
         targets.clear();
         g.setColor(new Color(1,7,16,190));
@@ -211,7 +309,10 @@ public final class Lantern extends JPanel {
         }
     }
 
-    /** 绘制已探索的房间和连接线，未解锁的暗门不显示。 */
+    /**
+     * 绘制已探索的房间和连接线，未解锁的暗门不显示。
+     * @param g 绘图上下文
+     */
     void drawMap(Graphics2D g) {
         Campus c=game.campus();
         Room[] rooms={c.archive,c.radio,c.tower,c.garden,c.pub,c.outside,c.theater,
@@ -241,7 +342,11 @@ public final class Lantern extends JPanel {
     static final String[] IDS={"map","torch","cookie","battery","key","book","mug","tape"};
     static final String[] NAMES={"校园地图","手电筒","魔法饼干","备用电池","铜钥匙","课堂笔记","纪念杯","值班磁带"};
 
-    /** 物品上限为全校八件，全部放在同一房间时仍可操作。 */
+    /**
+     * 物品上限为全校八件，全部放在同一房间时仍可操作。
+     * @param g 绘图上下文
+     * @param bag 是否显示背包
+     */
     void inventory(Graphics2D g,boolean bag) {
         Player p=game.getPlayer();
         text(g,bag?"随身背包":"现场物品   /   "+name(room()),250,108,25,GOLD);
@@ -270,7 +375,10 @@ public final class Lantern extends JPanel {
         if(bag && !list.isEmpty()) button(g,"全部放下",864,599,166,44,false,()->{p.drop("all");say("物品已放到当前房间。");});
     }
 
-    /** 背包动作调用原有玩家和剧情逻辑。 */
+    /**
+     * 背包动作调用原有玩家和剧情逻辑。
+     * @param id 物品编号
+     */
     void use(int id) {
         switch(id) {
             case 0: open("map");break;
@@ -283,7 +391,13 @@ public final class Lantern extends JPanel {
         }
     }
 
-    /** 八种独立的像素物品图标。 */
+    /**
+     * 八种独立的像素物品图标。
+     * @param g 绘图上下文
+     * @param id 物品编号
+     * @param x 横坐标
+     * @param y 纵坐标
+     */
     static void icon(Graphics2D g,int id,int x,int y) {
         String[] sprites={"1110111/1211121/1221221/1211121/1110111","0000111/0001221/0001211/0011100/0111000/0110000",
                 "0011100/0121110/1111211/1211111/0111210/0011100","0011100/0111110/0122210/0112110/0122210/0111110",
@@ -307,7 +421,10 @@ public final class Lantern extends JPanel {
     String overlay="", code="", message="";
     /** @return 当前位置 */
     Room room() { return game.getPlayer().getRoom(); }
-    /** @return 指定地点的名称 */
+    /**
+     * @return 指定地点的名称
+     * @param r 半径
+     */
     String name(Room r) { return game.campus().name(r); }
 
     /** 开始独立的新一局。 */
@@ -317,6 +434,7 @@ public final class Lantern extends JPanel {
         keys.clear();
         overlay=code="";
         arrive();
+        message="你是值班学生周澈。停电后，收音机里断断续续传来求救声。先去南边的实验室看看。";
     }
 
     /** 重设入场坐标并呈现房间线索。 */
@@ -328,7 +446,10 @@ public final class Lantern extends JPanel {
         message=room().getShortDescription().split(" · ",2)[1].replace(" (computing lab)","");
     }
 
-    /** 沿地图已有的出口移动。 */
+    /**
+     * 沿地图已有的出口移动。
+     * @param index 方向序号
+     */
     void travel(int index) {
         if(room().getExit(dirs[index])==null) return;
         audio.play("door");
@@ -342,7 +463,7 @@ public final class Lantern extends JPanel {
             if(key==KeyEvent.VK_ENTER) start();
             return;
         }
-        if(screen.equals("ending")) { screen="title"; return; }
+        if(screen.equals("ending")) { if(key==27 || key==10) screen="title"; return; }
         if(key==27) { open(overlay.isEmpty()?"pause":""); return; }
         if(overlay.equals("code")) {
             if(key>=48 && key<=57) type(""+(key-48));
@@ -365,7 +486,8 @@ public final class Lantern extends JPanel {
     /** 以人物脚下的位置做碰撞检测，桌柜两侧不可穿行。 */
     void updateWalk() {
         phase=0;
-        if(!screen.equals("play") || !overlay.isEmpty() || cooldown-->0) return;
+        if(!screen.equals("play") || !overlay.isEmpty()) return;
+        if(cooldown>0) { cooldown--; return; }
         int vx=(keys.contains(68)||keys.contains(39)?1:0)-(keys.contains(65)||keys.contains(37)?1:0);
         int vy=(keys.contains(83)||keys.contains(40)?1:0)-(keys.contains(87)||keys.contains(38)?1:0);
         if(vx==0 && vy==0) return;
@@ -381,12 +503,16 @@ public final class Lantern extends JPanel {
         else if(x==9 && vx<0) travel(3);
     }
 
-    /** 刷新房间、方向和当前位置。 */
+    /**
+     * 刷新房间、方向和当前位置。
+     * @param g 绘图上下文
+     */
     void play(Graphics2D g) {
         text(g,"最后一盏灯",30,53,27,GOLD);
         text(g,"/    "+name(room()),208,53,22,WHITE);
         stage.paint(g,name(room()),x,y,phase,left,tick,game.story().powered(),
                 game.getPlayer().getItems().stream().anyMatch(i->i.getName().equals("torch")));
+        if(room()==game.campus().pub) targets.put(new Rectangle(579,240,60,90),()->say(game.story().talk()));
         int k=0;
         for(Item item:room().getItems()) {
             int ix=465+(int)((k-(room().getItems().size()-1)/2.0)*49);
@@ -403,8 +529,8 @@ public final class Lantern extends JPanel {
             int direction=i;
             if(next!=null) button(g,compass[i]+" · "+name(next),bx[i],by[i],136,37,false,()->travel(direction));
         }
-        wrap(g,message,38,608,870,18,WHITE);
-        text(g,"WASD  移动    /    点击出口前往下一地点",38,694,16,SOFT);
+        dialogue(g);
+        text(g,"WASD  移动     /     点击方向牌切换地点     /     空格  重看线索",38,694,16,SOFT);
         panel(g);
     }
     /** {@inheritDoc} */
@@ -420,19 +546,37 @@ public final class Lantern extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         targets.clear();
         if (screen.equals("play")) play(g);
-        else if(screen.equals("ending")) wrap(g,message,120,304,850,20,GOLD);
+        else if(screen.equals("ending")) ending(g);
         else title(g);
         g.dispose();
     }
 
-    /** 绘制文字，字号按逻辑像素指定。 */
+    /**
+     * 绘制文字，字号按逻辑像素指定。
+     * @param g 绘图上下文
+     * @param s 待绘制或转换的文字
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param size 字号
+     * @param color 绘制颜色
+     */
     static void text(Graphics2D g,String s,int x,int y,int size,Color color) {
         g.setFont(new Font("Microsoft YaHei",size>=22 ? Font.BOLD : Font.PLAIN,size));
         g.setColor(color);
         g.drawString(s,x,y);
     }
 
-    /** 在限定宽度内逐字换行，返回下一个基线位置。 */
+    /**
+     * 在限定宽度内逐字换行，返回下一个基线位置。
+     * @param g 绘图上下文
+     * @param s 待绘制或转换的文字
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param width 画布宽度
+     * @param size 字号
+     * @param color 绘制颜色
+     * @return 下一行基线
+     */
     static int wrap(Graphics2D g,String s,int x,int y,int width,int size,Color color) {
         String line="";
         g.setFont(new Font("Microsoft YaHei",Font.PLAIN,size));
@@ -448,7 +592,17 @@ public final class Lantern extends JPanel {
         return y+size+9;
     }
 
-    /** 绘制可点击的像素边框按钮。 */
+    /**
+     * 绘制可点击的像素边框按钮。
+     * @param g 绘图上下文
+     * @param label 按钮文字
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param w 宽度
+     * @param h 高度
+     * @param primary 是否为重点操作
+     * @param action 点击回调
+     */
     void button(Graphics2D g,String label,int x,int y,int w,int h,boolean primary,Runnable action) {
         Rectangle box=new Rectangle(x,y,w,h);
         targets.put(box,action);
@@ -463,7 +617,10 @@ public final class Lantern extends JPanel {
                 hot||primary?INK:WHITE);
     }
 
-    /** 将题名留在树影下，不遮挡钟楼和人物。 */
+    /**
+     * 将题名留在树影下，不遮挡钟楼和人物。
+     * @param g 绘图上下文
+     */
     void title(Graphics2D g) {
         g.drawImage(night,0,0,1280,720,null);
         g.setPaint(new GradientPaint(0,0,new Color(1,10,23,231),780,0,new Color(2,13,26,0)));
@@ -480,7 +637,7 @@ public final class Lantern extends JPanel {
         text(g,"暴雨切断了校园的电源。广播里，还有人在呼救。",90,372,18,WHITE);
         button(g,"开始夜巡     ›",90,432,234,56,true,this::start);
         button(g,"退出游戏",90,504,234,52,false,()->System.exit(0));
-        text(g,"ENTER   开始     /     ESC   菜单",90,660,15,SOFT);
+        text(g,"ENTER   开始     /     ESC   暂停",90,660,15,SOFT);
     }
 
     /** @param args 不使用命令行参数，命令行模式仍从 Main 启动 */

@@ -12,20 +12,39 @@ final class Stage {
     private Random rng;
     private static final int DARK=0x0a1424, TEAL=0x68d5d4, LAMP=0xffce76;
 
-    /** 填充一个整像素矩形。 */
+    /**
+     * 填充一个整像素矩形。
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param w 宽度
+     * @param h 高度
+     * @param color 绘制颜色
+     */
     private void rect(int x,int y,int w,int h,int color) {
         g.setColor(new Color(color));
         g.fillRect(x,y,w,h);
     }
 
-    /** 用同心渐变模拟光源衰减。 */
+    /**
+     * 用同心渐变模拟光源衰减。
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param r 半径
+     * @param rgb 光源颜色
+     * @param alpha 中心亮度
+     */
     private void halo(int x,int y,int r,int rgb,int alpha) {
         g.setPaint(new RadialGradientPaint(x,y,r,new float[]{0,1},
                 new Color[]{new Color(rgb|(alpha<<24),true),new Color(rgb,true)}));
         g.fillRect(x-r,y-r,r*2,r*2);
     }
 
-    /** 图书馆书柜或酒吧瓶架。 */
+    /**
+     * 图书馆书柜或酒吧瓶架。
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param bottles 是否绘制瓶架
+     */
     private void shelf(int x,int y,boolean bottles) {
         rect(x-1,y-1,48,40,DARK);
         for (int j=0;j<3;j++) {
@@ -40,7 +59,12 @@ final class Stage {
         rect(x,y+36,46,2,0x794d44);
     }
 
-    /** 有反光的窗格。 */
+    /**
+     * 有反光的窗格。
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param light 窗内是否有灯光
+     */
     private void window(int x,int y,boolean light) {
         rect(x-2,y-2,33,33,0x142136);
         for(int i=0;i<3;i++) for(int j=0;j<2;j++) {
@@ -53,7 +77,13 @@ final class Stage {
         halo(x+14,y+14,36,light?LAMP:0x46abff,55);
     }
 
-    /** 带阴影、抽屉和桌面物件的长桌。 */
+    /**
+     * 带阴影、抽屉和桌面物件的长桌。
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param w 宽度
+     * @param pc 是否放置电脑
+     */
     private void desk(int x,int y,int w,boolean pc) {
         rect(x-2,y+4,w+6,14,0x102134);
         rect(x,y,w,15,DARK);
@@ -73,7 +103,11 @@ final class Stage {
         }
     }
 
-    /** 路灯和地面倒影。 */
+    /**
+     * 路灯和地面倒影。
+     * @param x 横坐标
+     * @param y 纵坐标
+     */
     private void lamp(int x,int y) {
         rect(x-4,y,9,2,DARK);
         rect(x-1,y-30,3,31,DARK);
@@ -86,7 +120,11 @@ final class Stage {
         for(int i=0;i<14;i++) rect(x-5+rng.nextInt(9),y+3+rng.nextInt(20),rng.nextInt(6),1,0xd59b60);
     }
 
-    /** 用多层色块绘制枝叶。 */
+    /**
+     * 用多层色块绘制枝叶。
+     * @param x 横坐标
+     * @param y 纵坐标
+     */
     private void tree(int x,int y) {
         rect(x-4,y-30,9,32,0x112034);
         rect(x+2,y-26,2,25,0x374260);
@@ -99,7 +137,10 @@ final class Stage {
         }
     }
 
-    /** 按地点布置墙面、远景和两侧家具，中间十字走道始终畅通。 */
+    /**
+     * 按地点布置墙面、远景和两侧家具，中间十字走道始终畅通。
+     * @param name 地点名称
+     */
     private void build(String name) {
         rng=new Random(name.hashCode());
         boolean outside=name.equals("大学正门")||name.equals("雨庭");
@@ -186,11 +227,61 @@ final class Stage {
                     }
                 }
             }
+            // 远景之外，房间地面的设备也标识场景用途。
+            if(name.equals("配电室")) {
+                for(int i=0;i<6;i++) {
+                    rect(100+i*17,49,9,3,0xe9ac39);
+                    rect(108+i*17,49,8,3,DARK);
+                }
+                for(int i=0;i<4;i++) {
+                    rect(19+i*5,72,2,31,0x78503d);
+                    rect(19+i*5,101,51,2,0x78503d);
+                }
+            }
+            if(name.equals("广播站")) {
+                for(int i=0;i<16;i++) {
+                    int h=3+rng.nextInt(9);
+                    rect(23+i*3,63-h,2,h,i<10?TEAL:LAMP);
+                }
+                rect(241,42,2,19,DARK);
+                rect(238,41,8,7,0xb54545);
+            }
+            if(name.equals("旧录音室")) {
+                for(int i=0;i<5;i++) {
+                    rect(222+i*10,52,9,9,DARK);
+                    rect(223+i*10,53,7,3,0xb3855a);
+                }
+                for(int i=0;i<3;i++) {
+                    rect(28+i*18,109,16,22,DARK);
+                    g.setColor(new Color(0x627694)); g.fillOval(31+i*18,115,10,10);
+                }
+            }
+            if(name.equals("维修间")) {
+                for(int x=221;x<270;x+=10) {
+                    rect(x,48,2,13,0x925141);
+                    rect(x-2,47,7,4,0x9ba4ae);
+                }
+            }
+            if(name.equals("校园酒吧")) {
+                for(int x=40;x<270;x+=55) {
+                    rect(x,0,1,18,DARK);
+                    rect(x-4,18,9,4,0xaa5644);
+                    rect(x-2,22,5,2,LAMP);
+                    halo(x,23,25,LAMP,86);
+                }
+            }
             for(int x:new int[]{18,280}) halo(x,42,55,wood?LAMP:TEAL,61);
         }
     }
 
-    /** 绘制雨衣、深色头发和两帧交替的靴子。 */
+    /**
+     * 绘制雨衣、深色头发和两帧交替的靴子。
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param phase 行走帧
+     * @param npc 是否为林遥
+     * @param left 是否朝左
+     */
     private void person(int x,int y,int phase,boolean npc,boolean left) {
         g.setColor(new Color(0,0,0,95));g.fillOval(x-9,y-3,18,6);
         int step=phase==0?0:phase%2==0?1:-1;
@@ -222,19 +313,36 @@ final class Stage {
         rect(x+f*7-2,y-9,4,2,npc?0xba7978:0xfffbd0);
     }
 
-    /** 按画布比例绘制两层有视差的斜雨。 */
+    /**
+     * 按画布比例绘制两层有视差的斜雨。
+     * @param g 绘图上下文
+     * @param width 画布宽度
+     * @param height 画布高度
+     * @param tick 动画时钟
+     */
     static void rain(Graphics2D g,int width,int height,int tick) {
         int factor=width>400?3:1;
         for(int i=0;i<135;i++) {
             int speed=2+i%4;
-            int a=Math.floorMod(131*i-factor*tick/2,width);
-            int b=(i*79+tick*speed*factor)%height;
+            int a=Math.floorMod(131*i+37*(i%7)-factor*tick/2,width);
+            int b=Math.floorMod(i*103+i*i*17+tick*speed*factor,height);
             g.setColor(new Color(161,213,246,22+speed*9));
             g.drawLine(a,b,a-factor,b+speed*factor);
         }
     }
 
-    /** 合成当前房间和人物。 */
+    /**
+     * 合成当前房间和人物。
+     * @param target 输出画布
+     * @param room 场景名称
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param phase 行走帧
+     * @param left 是否朝左
+     * @param tick 动画时钟
+     * @param power 备用供电状态
+     * @param torch 是否持有手电筒
+     */
     void paint(Graphics2D target,String room,int x,int y,int phase,boolean left,int tick,boolean power,boolean torch) {
         if(!last.equals(room)) {
             last=room;
@@ -245,8 +353,7 @@ final class Stage {
         g=(Graphics2D)target.create(30,90,900,474);
         g.scale(3,3);
         g.drawImage(layer,0,0,null);
-        if(room.equals("校园酒吧")) person(193,78,0,true,true);
-        person(x,y,phase,false,left);
+
         boolean wet=room.equals("大学正门")||room.equals("雨庭");
         g.setColor(new Color(1,5,30,power?16:65));
         g.fillRect(0,0,300,158);
@@ -261,7 +368,9 @@ final class Stage {
                 g.drawOval(12+(i*83)%272-radius/3,60+(i*59)%90,radius*2/3,radius/5);
             }
         }
+        if(room.equals("校园酒吧")) person(193,78,0,true,true);
         halo(x,y-10,30,LAMP,56);
+        person(x,y,phase,false,left);
         if(torch) {
             int dir=left?-1:1;
             for(int i=0;i<5;i++) halo(x+dir*(9+9*i),y-9,7+i*4,LAMP,48-i*5);
