@@ -12,6 +12,9 @@ public class CommandWords {
         ACTIONS.put("go", new GoCommand());
         ACTIONS.put("quit", new QuitCommand());
         ACTIONS.put("help", new HelpCommand());
+        for (StoryCommand story : StoryCommand.values()) {
+            ACTIONS.put(story.word(), story);
+        }
         for (ExploreCommand option : ExploreCommand.values()) {
             ACTIONS.put(option.word(), option);
         }

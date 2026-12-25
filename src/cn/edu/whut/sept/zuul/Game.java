@@ -4,7 +4,7 @@ package cn.edu.whut.sept.zuul;
  * 管理 World of Zuul 的校园地图、当前位置和游戏循环。
  *
  * <p>创建游戏时，玩家位于大学正门。调用 {@link #play()} 后，游戏逐条
- * 处理 {@link Parser} 返回的命令，直到输入流结束或玩家输入不带参数的 {@code quit}。</p>
+ * 处理 {@link Parser} 返回的命令，直到输入流结束或玩家输入不带参数的 {@code quit} 或达成结局。</p>
  *
  * @author Michael Kölling and David J. Barnes
  * @version 1.0
@@ -15,6 +15,15 @@ public class Game {
 
     /** 负责记录位置与背包的玩家。 */
     private final Player player;
+    /** 本局的校园地图。 */
+    private final Campus campus;
+    /** 本局任务。 */
+    private final Adventure adventure;
+
+    /** @return 可供命令与界面共同调用的任务对象 */
+    Adventure story() {
+        return adventure;
+    }
 
     /**
      * 建立校园地图、设置起点并准备读取玩家输入。
@@ -28,49 +37,10 @@ public class Game {
      * @param random 决定饼干的初始位置
      */
     Game(java.util.Random random) {
-        player = new Player("Explorer", createRooms(random));
+        campus = new Campus(random);
+        player = new Player("周澈", campus.outside);
+        adventure = new Adventure(campus, player);
         parser = new Parser();
-    }
-
-    /**
-     * 创建五个地点并连接各个出口。正门通向演讲厅、校园酒吧和实验室，
-     * 办公室需要经过实验室才能到达。
-     * @param random 放置魔法饼干的随机源
-     * @return 玩家起点
-     */
-    private Room createRooms(java.util.Random random) {
-        Room outside, theater, pub, lab, office;
-
-        outside = new Room("outside the main entrance of the university");
-        theater = new Room("in a lecture theater");
-        pub = new Room("in the campus pub");
-        lab = new Room("in a computing lab");
-        office = new Room("in the computing admin office");
-
-        // setExit 只建立单向连接，往返路线需要分别指定两个方向。
-        outside.setExit("east", theater);
-        outside.setExit("south", lab);
-        outside.setExit("west", pub);
-
-        theater.setExit("west", outside);
-        pub.setExit("east", outside);
-
-        lab.setExit("north", outside);
-        lab.setExit("east", office);
-        office.setExit("west", lab);
-
-        outside.addItem(new Item("map", "Campus map", 1));
-        outside.addItem(new Item("torch", "Pocket flashlight", 2));
-        theater.addItem(new Item("book", "Lecture notes", 3));
-        pub.addItem(new Item("mug", "Campus souvenir", 1));
-        lab.addItem(new Item("battery", "Backup power supply", 12));
-        office.addItem(new Item("key", "Brass key", 1));
-
-        // 每局只放一块饼干，所有候选房间都可以从起点走到。
-        Room[] rooms = {outside, theater, pub, lab, office};
-        rooms[random.nextInt(rooms.length)].addItem(
-                new Item("cookie", "Magic cookie: +5 capacity", 1));
-        return outside;
     }
 
     /**
@@ -92,8 +62,10 @@ public class Game {
      */
     private void printWelcome() {
         System.out.println();
-        System.out.println("Welcome to the World of Zuul!");
-        System.out.println("Explore the campus. Type 'look' to inspect a room.");
+        System.out.println("《最后一盏灯》 · World of Zuul");
+        System.out.println("暴雨夜，校园突然断电。广播里有人求救。你是值班学生周澈。");
+        System.out.println("输入 look 检查房间，map 查看足迹，task 查看任务，hint 获取提示。");
+        System.out.println(adventure.task());
         System.out.println("Type 'help' if you need help.");
         System.out.println();
         System.out.println(player.getRoom().getLongDescription());
@@ -103,7 +75,7 @@ public class Game {
      * 查找并执行命令表中注册的操作。
      *
      * @param command 解析器返回的本轮命令
-     * @return 玩家输入不带参数的退出命令时返回 {@code true}，其余情况返回 {@code false}
+     * @return 玩家退出或达成结局时返回 {@code true}，其余情况返回 {@code false}
      */
     private boolean processCommand(Command command) {
         GameCommand action = CommandWords.find(command.getCommandWord());
@@ -121,7 +93,14 @@ public class Game {
      * @return 新房间的描述或无法移动的提示
      */
     String move(String direction) {
-        return player.move(direction) ? player.getRoom().getLongDescription() : "There is no door!";
+        if (!player.move(direction)) {
+            if (player.getRoom() == campus.lab && "south".equals(direction)) {
+                return "南门已锁。请先在实验室 use key。";
+            }
+            return "There is no door!";
+        }
+        adventure.visit();
+        return player.getRoom().getLongDescription();
     }
 
     /** @return 本局玩家 */
