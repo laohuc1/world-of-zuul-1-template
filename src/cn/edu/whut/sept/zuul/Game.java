@@ -107,4 +107,8 @@ public class Game {
     public Player getPlayer() {
         return player;
     }
+    /** @return 本局地图，界面只读取地点名和出口 */
+    Campus campus() {
+        return campus;
+    }
 }

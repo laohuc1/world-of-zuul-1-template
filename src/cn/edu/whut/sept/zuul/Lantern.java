@@ -83,22 +83,82 @@ public final class Lantern extends JPanel {
         return null;
     }
 
+    final Stage stage = new Stage();
+    final String[] dirs={"north","east","south","west"};
+    final String[] compass={"北","东","南","西"};
+    int x=150, y=88, phase, cooldown;
+    boolean left;
+    String overlay="", code="", message="";
+    Room room() { return game.getPlayer().getRoom(); }
+    String name(Room r) { return game.campus().name(r); }
+
     /** 开始独立的新一局。 */
     void start() {
-        game = new Game();
-        screen = "play";
+        game=new Game();
+        screen="play";
         keys.clear();
+        overlay=code="";
+        arrive();
+    }
+
+    /** 重设入场坐标并呈现房间线索。 */
+    void arrive() {
+        x=150;
+        y=88;
+        cooldown=10;
+        keys.clear();
+        message=room().getShortDescription().split(" · ",2)[1].replace(" (computing lab)","");
+    }
+
+    /** 沿地图已有的出口移动。 */
+    void travel(int index) {
+        if(room().getExit(dirs[index])==null) return;
+        game.move(dirs[index]);
+        arrive();
     }
 
     /** @param key 按下的键码 */
     void press(int key) {
-        if (key==KeyEvent.VK_ENTER && screen.equals("title")) start();
-        if (key==KeyEvent.VK_ESCAPE) screen="title";
+        if (screen.equals("title")) {
+            if(key==KeyEvent.VK_ENTER) start();
+            return;
+        }
+        if(key==KeyEvent.VK_ESCAPE) screen="title";
     }
 
-    /** 更新移动。 */
-    void updateWalk() { }
+    /** 以人物脚下的位置做碰撞检测，桌柜两侧不可穿行。 */
+    void updateWalk() {
+        phase=0;
+        if(!screen.equals("play") || !overlay.isEmpty() || cooldown-->0) return;
+        int vx=(keys.contains(68)||keys.contains(39)?1:0)-(keys.contains(65)||keys.contains(37)?1:0);
+        int vy=(keys.contains(83)||keys.contains(40)?1:0)-(keys.contains(87)||keys.contains(38)?1:0);
+        if(vx==0 && vy==0) return;
+        if(vx!=0) left=vx<0;
+        phase=1+(tick/6)%2;
+        int a=x+vx*2, b=y+vy*2;
+        if(b>=78 && b<=98 || a>=94 && a<=205) x=Math.max(9,Math.min(291,a));
+        if(x>=94 && x<=205 || b>=78 && b<=98) y=Math.max(49,Math.min(145,b));
+        if(y==49 && vy<0) travel(0);
+        else if(x==291 && vx>0) travel(1);
+        else if(y==145 && vy>0) travel(2);
+        else if(x==9 && vx<0) travel(3);
+    }
 
+    /** 刷新房间、方向和当前位置。 */
+    void play(Graphics2D g) {
+        text(g,"最后一盏灯",30,53,27,GOLD);
+        text(g,"/    "+name(room()),208,53,22,WHITE);
+        stage.paint(g,name(room()),x,y,phase,left,tick,false,false);
+        int[] bx={410,786,410,38}, by={96,332,519,332};
+        for(int i=0;i<4;i++) {
+            Room next=room().getExit(dirs[i]);
+            int direction=i;
+            if(next!=null) button(g,compass[i]+" · "+name(next),bx[i],by[i],136,37,false,()->travel(direction));
+        }
+        wrap(g,message,38,608,870,18,WHITE);
+        text(g,"WASD  移动    /    点击出口前往下一地点",38,694,16,SOFT);
+        // PANEL
+    }
     /** {@inheritDoc} */
     @Override protected void paintComponent(Graphics raw) {
         super.paintComponent(raw);
@@ -170,13 +230,6 @@ public final class Lantern extends JPanel {
         button(g,"开始夜巡     ›",90,432,234,56,true,this::start);
         button(g,"退出游戏",90,504,234,52,false,()->System.exit(0));
         text(g,"ENTER   开始     /     ESC   菜单",90,660,15,SOFT);
-    }
-
-    /** 显示游戏画面。 */
-    void play(Graphics2D g) {
-        text(g,"大学正门",80,125,40,GOLD);
-        wrap(g,game.story().task(),80,200,820,20,WHITE);
-        button(g,"返回",80,500,160,48,false,()->screen="title");
     }
 
     /** @param args 不使用命令行参数，命令行模式仍从 Main 启动 */
