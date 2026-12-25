@@ -13,22 +13,32 @@ public class Game {
     /** 读取玩家输入并提供可用命令列表的解析器。 */
     private Parser parser;
 
-    /** 玩家当前所在的房间，移动失败时保持不变。 */
-    private Room currentRoom;
+    /** 负责记录位置与背包的玩家。 */
+    private final Player player;
 
     /**
      * 建立校园地图、设置起点并准备读取玩家输入。
      */
     public Game() {
-        createRooms();
+        this(new java.util.Random());
+    }
+
+    /**
+     * 使用指定随机源布置物品，便于在测试中重现地图。
+     * @param random 决定饼干的初始位置
+     */
+    Game(java.util.Random random) {
+        player = new Player("Explorer", createRooms(random));
         parser = new Parser();
     }
 
     /**
      * 创建五个地点并连接各个出口。正门通向演讲厅、校园酒吧和实验室，
      * 办公室需要经过实验室才能到达。
+     * @param random 放置魔法饼干的随机源
+     * @return 玩家起点
      */
-    private void createRooms() {
+    private Room createRooms(java.util.Random random) {
         Room outside, theater, pub, lab, office;
 
         outside = new Room("outside the main entrance of the university");
@@ -49,7 +59,18 @@ public class Game {
         lab.setExit("east", office);
         office.setExit("west", lab);
 
-        currentRoom = outside;
+        outside.addItem(new Item("map", "Campus map", 1));
+        outside.addItem(new Item("torch", "Pocket flashlight", 2));
+        theater.addItem(new Item("book", "Lecture notes", 3));
+        pub.addItem(new Item("mug", "Campus souvenir", 1));
+        lab.addItem(new Item("battery", "Backup power supply", 12));
+        office.addItem(new Item("key", "Brass key", 1));
+
+        // 每局只放一块饼干，所有候选房间都可以从起点走到。
+        Room[] rooms = {outside, theater, pub, lab, office};
+        rooms[random.nextInt(rooms.length)].addItem(
+                new Item("cookie", "Magic cookie: +5 capacity", 1));
+        return outside;
     }
 
     /**
@@ -72,14 +93,14 @@ public class Game {
     private void printWelcome() {
         System.out.println();
         System.out.println("Welcome to the World of Zuul!");
-        System.out.println("World of Zuul is a new, incredibly boring adventure game.");
+        System.out.println("Explore the campus. Type 'look' to inspect a room.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getRoom().getLongDescription());
     }
 
     /**
-     * 根据命令词执行帮助、移动或退出操作。
+     * 查找并执行命令表中注册的操作。
      *
      * @param command 解析器返回的本轮命令
      * @return 玩家输入不带参数的退出命令时返回 {@code true}，其余情况返回 {@code false}
@@ -100,11 +121,11 @@ public class Game {
      * @return 新房间的描述或无法移动的提示
      */
     String move(String direction) {
-        Room next = currentRoom.getExit(direction);
-        if (next == null) {
-            return "There is no door!";
-        }
-        currentRoom = next;
-        return currentRoom.getLongDescription();
+        return player.move(direction) ? player.getRoom().getLongDescription() : "There is no door!";
+    }
+
+    /** @return 本局玩家 */
+    public Player getPlayer() {
+        return player;
     }
 }

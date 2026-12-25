@@ -2,6 +2,10 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.HashMap;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * 表示地图上的一个地点，保存地点描述和按方向查找的出口。
@@ -77,5 +81,30 @@ public class Room {
      */
     public Room getExit(String direction) {
         return exits.get(direction);
+    }
+
+    /** 按放入顺序保存物品，同名物品分别存放。 */
+    private final List<Item> items = new ArrayList<>();
+
+    /**
+     * 在房间中放置一件物品。
+     * @param item 要放入的物品
+     */
+    void addItem(Item item) {
+        items.add(Objects.requireNonNull(item));
+    }
+
+    /**
+     * 从房间移走已选中的物品。
+     * @param item 被拾取的物品
+     * @return 是否成功移除
+     */
+    boolean removeItem(Item item) {
+        return items.remove(item);
+    }
+
+    /** @return 房间物品的只读视图 */
+    public List<Item> getItems() {
+        return Collections.unmodifiableList(items);
     }
 }

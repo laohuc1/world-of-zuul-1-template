@@ -10,6 +10,10 @@ final class HelpCommand implements GameCommand {
         System.out.println();
         System.out.println("Your command words are:");
         CommandWords.printCommands();
+        System.out.println("Use go with east, west, north or south. Try:");
+        for (ExploreCommand option : ExploreCommand.values()) {
+            System.out.println("  " + option.usage());
+        }
         return false;
     }
 }

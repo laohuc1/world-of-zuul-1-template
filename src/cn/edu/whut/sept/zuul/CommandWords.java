@@ -12,6 +12,9 @@ public class CommandWords {
         ACTIONS.put("go", new GoCommand());
         ACTIONS.put("quit", new QuitCommand());
         ACTIONS.put("help", new HelpCommand());
+        for (ExploreCommand option : ExploreCommand.values()) {
+            ACTIONS.put(option.word(), option);
+        }
     }
 
     /** 创建命令词查询对象。 */
