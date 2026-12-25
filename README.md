@@ -1,3 +1,85 @@
+# 最后一盏灯 · The Last Light
+
+[![Java Tests](https://github.com/laohuc1/world-of-zuul-1-template/actions/workflows/java-tests.yml/badge.svg?branch=master)](https://github.com/laohuc1/world-of-zuul-1-template/actions/workflows/java-tests.yml)　Java 8 · Swing · World of Zuul
+
+**[下载游戏](https://github.com/laohuc1/world-of-zuul-1-template/releases/latest)**　·　[项目文档与三张 UML 类图](REPORT.md)　·　[自动化测试记录](https://github.com/laohuc1/world-of-zuul-1-template/actions/workflows/java-tests.yml)　·　[版本记录](https://github.com/laohuc1/world-of-zuul-1-template/tags)
+
+![雨夜的钟楼与校园正门，游戏标题界面](docs/images/title.png)
+
+暴雨切断了校园供电，广播里却传来一句求救声。你是值班学生周澈，手里只有一支从校门口拾来的手电筒。先去找备用电源，还是循着酒吧的烛光打听消息？
+
+从正门出发，探索 12 个场景，与 3 名角色交谈。恢复供电、解开门禁后，你就能离校。能否查明求救声的来源，会改变最后的结局。
+
+## 开始夜巡
+
+- **直接试玩**　从发布页的 Assets 下载名称以 `LastLight-` 开头的 ZIP，完整解压。在已安装 Java 8 或更高版本的 Windows 电脑上双击 `Start.cmd`。也可以在解压目录执行 `java -jar LastLight.jar`。
+- **运行当前源码**　安装 JDK 8，确认 `java -version` 和 `javac -version` 均可执行。在仓库根目录双击 [play.cmd](play.cmd)。源码版包含最新合并的改动，发布包以对应标签为准。
+
+| 雨庭 · 沿亮起的路灯找出口 | 校园酒吧 · 向林遥打听求救声 |
+|:---:|:---:|
+| ![雨庭与夜巡手记](docs/images/rain.png) | ![与林遥交谈](docs/images/talk.png) |
+| **随身背包 · 查看重量与使用物品** | **校园地图 · 回顾已经走过的路线** |
+| ![背包中的手电筒和钥匙](docs/images/bag.png) | ![钟楼及已探索的校园区域](docs/images/map.png) |
+
+点击场景边缘的方向牌切换地点。右侧的夜巡手记会随任务进度更新，卡住时可以按 **H** 获取提示。
+
+| 操作 | 按键 | 操作 | 按键 |
+|---|---|---|---|
+| 场景内移动 | WASD / 方向键 | 查看场景线索 | 空格 |
+| 拾取物品 | E | 打开背包 | B |
+| 查看地图 | M | 回到上一地点 | R |
+| 交谈 | T | 获取提示 | H |
+| 暂停或返回 | Esc | 切换全屏 | F11 |
+
+## 从课程样例到校园探险
+
+保留了原来的命令行入口。命令行与图形界面共用玩家、地图和剧情状态。原始类图、命令分派重构及游戏状态关系见 [REPORT.md](REPORT.md)。
+
+| 改进 | 实现与验证 |
+|---|---|
+| 命令模式 | [CommandWords](src/cn/edu/whut/sept/zuul/CommandWords.java) 注册命令，游戏通过 [GameCommand](src/cn/edu/whut/sept/zuul/GameCommand.java) 接口执行。输入 `go east now` 会收到参数提示，位置保持不变。 |
+| 连续回退 | [Player](src/cn/edu/whut/sept/zuul/Player.java) 只在移动成功时记录旧房间。从正门依次输入 `go south`、`go east`、`go north`，最后一步无效。连续两次 `back` 应依次回到实验室和正门。 |
+| 物品与负重 | 在正门执行 `items`、`take torch`、`items`。地面总重量从 3 降至 1，背包重量从 0 升至 2。执行 `drop all` 后可再次核对。 |
+| 任务与探索 | [Campus](src/cn/edu/whut/sept/zuul/Campus.java) 建立场景连接，[Adventure](src/cn/edu/whut/sept/zuul/Adventure.java) 管理解锁、补给和救援进度。输入 `task` 查看当前目标。 |
+| 图形交互 | [Lantern](src/cn/edu/whut/sept/zuul/Lantern.java) 处理窗口与输入，[Stage](src/cn/edu/whut/sept/zuul/Stage.java) 处理绘制、碰撞与遮挡，[Soundscape](src/cn/edu/whut/sept/zuul/Soundscape.java) 管理声音。 |
+
+## 运行测试
+
+[Java Tests 工作流](.github/workflows/java-tests.yml) 在分支推送和面向 `master` 的拉取请求中编译源码并运行四组测试。测试覆盖命令输入、背包边界、30 个随机种子下的两种结局，以及模拟鼠标操作的图形界面流程。
+
+<details>
+<summary>在 Windows PowerShell 中复测并启动命令行版</summary>
+
+从仓库根目录执行。测试使用 JDK 自带工具，无需额外安装测试框架。
+
+```powershell
+$out = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $out | Out-Null
+$files = Get-ChildItem src,test -Recurse -Filter *.java
+javac -encoding UTF-8 -Xlint:all -d $out $files.FullName
+if ($LASTEXITCODE -ne 0) { throw "编译失败" }
+foreach ($suite in 'CommandTest','InventoryTest','AdventureTest','LanternTest') {
+    java '-Djava.awt.headless=true' -cp $out "cn.edu.whut.sept.zuul.$suite"
+    if ($LASTEXITCODE -ne 0) { throw "$suite 测试失败" }
+}
+```
+
+测试通过后，在同一个窗口运行以下命令启动文本模式。输入 `help` 查看指令，输入 `quit` 退出。
+
+```powershell
+java -cp $out cn.edu.whut.sept.zuul.Main
+```
+
+</details>
+
+## 开发记录
+
+[原始分析](https://github.com/laohuc1/world-of-zuul-1-template/pull/2) → [代码注释](https://github.com/laohuc1/world-of-zuul-1-template/pull/4) → [命令模式](https://github.com/laohuc1/world-of-zuul-1-template/pull/6) → [背包与回退](https://github.com/laohuc1/world-of-zuul-1-template/pull/8) → [校园剧情](https://github.com/laohuc1/world-of-zuul-1-template/pull/10) → [图形界面与试玩修复](https://github.com/laohuc1/world-of-zuul-1-template/pull/14) → [项目文档](https://github.com/laohuc1/world-of-zuul-1-template/pull/16) → [命令校验](https://github.com/laohuc1/world-of-zuul-1-template/pull/18) → [持续集成](https://github.com/laohuc1/world-of-zuul-1-template/pull/20)
+
+---
+
+以下保留课程模板原文。
+
 # 软件工程实训任务一：代码规范与标注
 
 ## 任务目的
