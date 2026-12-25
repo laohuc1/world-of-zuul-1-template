@@ -9,6 +9,8 @@ final class Campus {
     /** 用于地图显示的地点名，迭代顺序与建图顺序一致。 */
     private final Map<Room, String> names = new LinkedHashMap<>();
     /** 大学正门。 */
+    private final Room supply;
+    private boolean unpacked;
     final Room outside;
     /** 阶梯教室。 */
     final Room theater;
@@ -44,10 +46,10 @@ final class Campus {
         lab = place("计算机实验室", "地板有拖动电池的痕迹，向南延伸到一扇铁门。钥匙在东边办公室。 (computing lab)");
         office = place("行政办公室", "抽屉里贴着标签：配电室备用钥匙。");
         garden = place("雨庭", "雨水不断灌进电缆井，石阶上的水线还在升高。");
-        library = place("图书馆", "借阅卡背面写着：广播站的应急密码，是校园停电的那一刻。");
+        library = place("图书馆", "小满守着借阅台。借阅卡背面写着：广播站的应急密码，是校园停电的那一刻。");
         tower = place("钟楼", "时针卡在 21 点和 22 点之间，分针指向第 17 格。");
         radio = place("广播站", "话筒上贴着四位数密码提示：HHMM。门禁需要先恢复供电。");
-        workshop = place("维修间", "墙上钉着一张调度单：实验室电池重 12，魔法饼干能提升负重。");
+        workshop = place("维修间", "周放在清点物资。检修单上写着：备用电池已送往实验室。绝缘手套还在台面上滴水。");
         power = place("配电室", "切换面板上空着一个电池槽，供电范围标着广播站和正门。");
         archive = place("旧录音室", "隔音门后，红色的录音灯还亮着。");
 
@@ -70,10 +72,26 @@ final class Campus {
         lab.addItem(new Item("battery", "Backup power supply", 12));
         office.addItem(new Item("key", "Brass key", 1));
 
-        // 每局只放一块饼干，所有候选房间都可以从起点走到。
-        Room[] rooms = {outside, theater, pub, lab, office};
-        rooms[random.nextInt(rooms.length)].addItem(
-                new Item("cookie", "Magic cookie: +5 capacity", 1));
+        Room[] rooms = {workshop, lab, office};
+        supply = rooms[random.nextInt(rooms.length)];
+    }
+
+    /** 周放确认南门解锁后才开放补给，每局一次。 */
+    void unpack() {
+        if (!unpacked && lab.getExit("south") != null) {
+            supply.addItem(new Item("cookie", "Magic cookie", 1));
+            unpacked = true;
+        }
+    }
+
+    /** @return 饼干当前落地的房间，未投放或已拿走时为空 */
+    String cookieRoom() {
+        for (Room room : names.keySet()) {
+            if (room.getItems().stream().anyMatch(i -> i.getName().equals("cookie"))) {
+                return name(room);
+            }
+        }
+        return "";
     }
 
     /**

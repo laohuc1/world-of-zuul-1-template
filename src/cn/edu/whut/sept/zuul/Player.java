@@ -95,7 +95,7 @@ public final class Player {
         }
         room.removeItem(item);
         bag.add(item);
-        return "Taken: " + name;
+        return "cookie".equals(name) ? "Taken: cookie. Eat it for +5 capacity." : "Taken: " + name;
     }
 
     /**
