@@ -83,13 +83,228 @@ public final class Lantern extends JPanel {
         return null;
     }
 
+    /** 让提示文字与图形按钮对应。 */
+    String guide(String s) {
+        String[][] terms={
+            {"go south","向南"},{"go north","向北"},{"go east","向东"},{"go west","向西"},
+            {"take cookie","拾取饼干"},{"eat cookie","食用饼干"},{"take battery","拾取电池"},
+            {"take key","拾取钥匙"},{"use key","使用钥匙"},{"use tape","播放磁带"},
+            {"use battery","安装电池"},{"use torch","使用手电筒"},{"drop all","全部放下"},
+            {"code 四位密码","四位密码"},{"输入 leave","选择离校"},{"输入 talk","点击交谈"},
+            {"用 talk","通过交谈"},{"battery","电池"},{"cookie","饼干"},{"torch","手电筒"},
+            {"tape","磁带"},{"key","钥匙"},{"items","背包"},{"look","查看物品"},{"back","回退"}
+        };
+        for(String[] pair:terms) s=s.replace(pair[0],pair[1]);
+        return s;
+    }
+
+    /** 房间线索和任务按钮始终可用。 */
+    void panel(Graphics2D g) {
+        Adventure story=game.story();
+        Player p=game.getPlayer();
+        g.setColor(new Color(14,32,48));
+        g.fillRect(948,90,302,604);
+        text(g,"夜巡手记",970,132,24,WHITE);
+        String[] tasks=guide(story.task()).split("\n");
+        text(g,tasks[0].substring(0,3),1193,132,18,AQUA);
+        for(int i=0;i<4;i++) {
+            g.setColor(i<tasks[0].charAt(0)-'0'?GOLD:EDGE);
+            g.fillRect(970+i*66,151,60,4);
+        }
+        wrap(g,tasks[0].substring(4),970,186,256,17,WHITE);
+        if(tasks.length>1) wrap(g,tasks[1],970,276,256,16,AQUA);
+        text(g,"现场物品   "+room().getItems().size(),970,382,17,SOFT);
+        text(g,p.getWeight()+" / "+p.getCapacity(),1166,382,16,GOLD);
+        button(g,"拾取  E",968,400,126,44,!room().getItems().isEmpty(),()->open("floor"));
+        button(g,"背包  B",1104,400,126,44,false,()->open("bag"));
+        button(g,"地图  M",968,456,126,44,false,()->open("map"));
+        button(g,"回退  R",1104,456,126,44,false,this::back);
+        button(g,"交谈  T",968,512,126,44,room()==game.campus().pub,()->say(story.talk()));
+        button(g,"提示  H",1104,512,126,44,false,()->say(story.hint()));
+        if(room()==game.campus().radio) button(g,"输入门禁密码",968,569,262,45,true,()->open("code"));
+        else if(room()==game.campus().outside) button(g,"确认离校",968,569,262,45,true,()->open("leave"));
+        else button(g,"查看现场",968,569,262,45,false,this::inspect);
+        button(g,"暂停   ESC",968,631,262,43,false,()->open("pause"));
+        // HUD
+        if(!overlay.isEmpty()) modal(g);
+    }
+
+    /** 重新查看场景。 */
+    void inspect() {
+        message=room().getShortDescription().split(" · ",2)[1].replace(" (computing lab)","");
+    }
+
+    /** 回退沿用玩家的移动栈。 */
+    void back() {
+        if(game.getPlayer().back()) arrive();
+        else say("已经回到了最初的位置。");
+    }
+
+    /** 打开浮层时停止移动。 */
+    void open(String page) {
+        keys.clear();
+        overlay=page;
+        code="";
+    }
+
+    /** 返回场景并显示操作反馈。 */
+    void say(String line) {
+        open("");
+        message=guide(line);
+    }
+
+    /** 只在正门执行离校判定。 */
+    void leave() {
+        say(game.story().leave());
+        if(game.story().finished()) screen="ending";
+    }
+
+    /** 处理密码键盘，输错可重试。 */
+    void type(String value) {
+        if(value.equals("清除")) code="";
+        else if(value.equals("确认")) {
+            if(code.length()==4) say(game.story().code(code));
+        } else if(code.length()<4) code+=value;
+    }
+
+    /** 统一绘制背包、地图、暂停和密码面板。 */
+    void modal(Graphics2D g) {
+        targets.clear();
+        g.setColor(new Color(1,7,16,190));
+        g.fillRect(0,0,1280,720);
+        g.setColor(EDGE);
+        g.fillRect(214,50,852,620);
+        g.setColor(INK);
+        g.fillRect(216,52,848,616);
+        button(g,"返回  Esc",919,75,118,38,false,()->open(""));
+        switch(overlay) {
+            case "map":
+                text(g,"校园地图    /    已探索区域",252,108,25,GOLD);
+                drawMap(g);
+                break;
+            case "pause":
+                text(g,"夜巡暂停",252,108,25,GOLD);
+                wrap(g,"方向键或 WASD 移动，也可以点击场景出口。拾取物品后，在背包中使用。任务卡会提示下一步。",310,212,640,19,WHITE);
+                button(g,"继续游戏",484,322,312,52,true,()->open(""));
+                button(g,"重新开始",484,397,312,52,false,this::start);
+                button(g,"回到标题",484,472,312,52,false,()->{open("");screen="title";});
+                break;
+            case "leave":
+                text(g,"大学正门   /   离校确认",252,108,25,GOLD);
+                wrap(g,guide(game.story().task()),310,215,640,18,WHITE);
+                text(g,"离校后将结束本次探索。",310,360,19,SOFT);
+                button(g,"继续探索",310,430,260,54,false,()->open(""));
+                button(g,"尝试离校",635,430,260,54,true,this::leave);
+                break;
+            case "code":
+                text(g,"广播站    /    门禁控制台",252,108,25,GOLD);
+                text(g,"停电时刻    HH MM",537,168,20,SOFT);
+                text(g,(code+"____").substring(0,4),573,233,46,AQUA);
+                for(int i=0;i<12;i++) {
+                    String digit="123456789x0y".substring(i,i+1).replace("x","清除").replace("y","确认");
+                    button(g,digit,431+142*(i%3),276+83*(i/3),132,72,i==11,()->type(digit));
+                }
+                break;
+            default: inventory(g,overlay.equals("bag"));
+        }
+    }
+
+    /** 绘制已探索的房间和连接线，未解锁的暗门不显示。 */
+    void drawMap(Graphics2D g) {
+        Campus c=game.campus();
+        Room[] rooms={c.archive,c.radio,c.tower,c.garden,c.pub,c.outside,c.theater,
+                c.library,c.workshop,c.lab,c.office,c.power};
+        int[] col={0,1,3,0,1,2,3,4,1,2,3,2},row={0,0,0,1,1,1,1,1,2,2,2,3};
+        for(int i=0;i<rooms.length;i++) {
+            if(!game.story().seen(rooms[i])) continue;
+            for(String d:dirs) {
+                int j=Arrays.asList(rooms).indexOf(rooms[i].getExit(d));
+                if(j<0 || !game.story().seen(rooms[j])) continue;
+                g.setColor(EDGE);
+                g.drawLine(316+col[i]*162,219+row[i]*112,316+col[j]*162,219+row[j]*112);
+            }
+        }
+        for(int i=0;i<rooms.length;i++) {
+            if(!game.story().seen(rooms[i])) continue;
+            int a=244+col[i]*162,b=193+row[i]*112;
+            boolean here=room()==rooms[i];
+            g.setColor(here?GOLD:EDGE);
+            g.fillRect(a,b,144,52);
+            text(g,name(rooms[i]),a+13,b+32,16,here?INK:WHITE);
+        }
+        text(g,"金色标记为当前位置。返回场景后点击方向牌移动。",255,631,16,SOFT);
+    }
+
+    /** 道具名称与图形标记共用同一顺序。 */
+    static final String[] IDS={"map","torch","cookie","battery","key","book","mug","tape"};
+    static final String[] NAMES={"校园地图","手电筒","魔法饼干","备用电池","铜钥匙","课堂笔记","纪念杯","值班磁带"};
+
+    /** 物品上限为全校八件，全部放在同一房间时仍可操作。 */
+    void inventory(Graphics2D g,boolean bag) {
+        Player p=game.getPlayer();
+        text(g,bag?"随身背包":"现场物品   /   "+name(room()),250,108,25,GOLD);
+        text(g,"负重   "+p.getWeight()+" / "+p.getCapacity(),710,105,17,AQUA);
+        java.util.List<Item> list=bag?p.getItems():room().getItems();
+        if(list.isEmpty()) text(g,bag?"背包还是空的。":"这里没有可拾取的物品。",251,203,20,SOFT);
+        int y=142;
+        for(Item item:list) {
+            int id=Arrays.asList(IDS).indexOf(item.getName());
+            g.setColor(new Color(17,37,53));
+            g.fillRect(248,y,784,49);
+            icon(g,id,268,y+9);
+            text(g,NAMES[id],321,y+32,18,WHITE);
+            text(g,"重量   "+item.getWeight(),507,y+31,16,SOFT);
+            String key=item.getName();
+            if(bag) {
+                button(g,"放下",748,y+5,124,39,false,()->{p.drop(key);say("已放下"+NAMES[id]);});
+                button(g,id==2?"食用":"使用",883,y+5,135,39,true,()->use(id));
+            } else button(g,"拾取",883,y+5,135,39,true,()->{
+                int weight=p.getWeight();
+                p.take(key);
+                say(p.getWeight()>weight?"已拾取"+NAMES[id]:"负重不足。先放下一些物品，或食用魔法饼干提升负重。");
+            });
+            y+=55;
+        }
+        if(bag && !list.isEmpty()) button(g,"全部放下",864,599,166,44,false,()->{p.drop("all");say("物品已放到当前房间。");});
+    }
+
+    /** 背包动作调用原有玩家和剧情逻辑。 */
+    void use(int id) {
+        switch(id) {
+            case 0: open("map");break;
+            case 2:
+                game.getPlayer().eat("cookie");
+                say("魔法饼干带来一阵暖意。负重上限提升至 15。");break;
+            case 5: say("笔记上画着一只钟，旁边写着 HHMM。");break;
+            case 6: say("杯底刻着一行小字：雨停之前，留一盏灯。");break;
+            default: say(game.story().use(IDS[id]));
+        }
+    }
+
+    /** 八种独立的像素物品图标。 */
+    static void icon(Graphics2D g,int id,int x,int y) {
+        String[] sprites={"1110111/1211121/1221221/1211121/1110111","0000111/0001221/0001211/0011100/0111000/0110000",
+                "0011100/0121110/1111211/1211111/0111210/0011100","0011100/0111110/0122210/0112110/0122210/0111110",
+                "0111000/1101100/0111111/0000101","0111110/0122210/0111110/0122210/0111110/0222220",
+                "1111100/1222111/1222101/1222111/0111000","1111111/1221221/1221221/1111111/0122210"};
+        String[] rows=sprites[id].split("/");
+        for(int j=0;j<rows.length;j++) for(int i=0;i<rows[j].length();i++) {
+            char pixel=rows[j].charAt(i);
+            if(pixel=='0') continue;
+            g.setColor(pixel=='2'?INK:id%2==0?GOLD:AQUA);
+            g.fillRect(x+5*i,y+5*j,5,5);
+        }
+    }
+
     final Stage stage = new Stage();
     final String[] dirs={"north","east","south","west"};
     final String[] compass={"北","东","南","西"};
     int x=150, y=88, phase, cooldown;
     boolean left;
     String overlay="", code="", message="";
+    /** @return 当前位置 */
     Room room() { return game.getPlayer().getRoom(); }
+    /** @return 指定地点的名称 */
     String name(Room r) { return game.campus().name(r); }
 
     /** 开始独立的新一局。 */
@@ -123,7 +338,24 @@ public final class Lantern extends JPanel {
             if(key==KeyEvent.VK_ENTER) start();
             return;
         }
-        if(key==KeyEvent.VK_ESCAPE) screen="title";
+        if(screen.equals("ending")) { screen="title"; return; }
+        if(key==27) { open(overlay.isEmpty()?"pause":""); return; }
+        if(overlay.equals("code")) {
+            if(key>=48 && key<=57) type(""+(key-48));
+            if(key==10) type("确认");
+            if(key==8) type("清除");
+        }
+        if(!overlay.isEmpty()) return;
+        switch(key) {
+            case 69: open("floor");break;
+            case 66: open("bag");break;
+            case 77: open("map");break;
+            case 82: back();break;
+            case 84: say(game.story().talk());break;
+            case 72: say(game.story().hint());break;
+            case 32: inspect();break;
+            default: break;
+        }
     }
 
     /** 以人物脚下的位置做碰撞检测，桌柜两侧不可穿行。 */
@@ -157,7 +389,7 @@ public final class Lantern extends JPanel {
         }
         wrap(g,message,38,608,870,18,WHITE);
         text(g,"WASD  移动    /    点击出口前往下一地点",38,694,16,SOFT);
-        // PANEL
+        panel(g);
     }
     /** {@inheritDoc} */
     @Override protected void paintComponent(Graphics raw) {
@@ -172,6 +404,7 @@ public final class Lantern extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         targets.clear();
         if (screen.equals("play")) play(g);
+        else if(screen.equals("ending")) wrap(g,message,120,304,850,20,GOLD);
         else title(g);
         g.dispose();
     }

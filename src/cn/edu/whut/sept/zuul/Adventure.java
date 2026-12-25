@@ -207,4 +207,13 @@ final class Adventure {
         ending = "普通结局 · 破晓。你走出校门，身后的广播还在重复那句警告。";
         return ending;
     }
+
+    /**
+     * 检查地图可见性。
+     * @param room 待显示的房间
+     * @return 已经到访时为真
+     */
+    boolean seen(Room room) {
+        return visited.contains(room);
+    }
 }
