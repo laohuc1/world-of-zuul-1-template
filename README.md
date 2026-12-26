@@ -55,9 +55,12 @@
 ```powershell
 $out = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $out | Out-Null
-$files = Get-ChildItem src,test -Recurse -Filter *.java
-javac -encoding UTF-8 -Xlint:all -d $out $files.FullName
-if ($LASTEXITCODE -ne 0) { throw "编译失败" }
+$src = Get-ChildItem src -Recurse -Filter *.java
+$tests = Get-ChildItem test -Recurse -Filter *.java
+javac -encoding UTF-8 -Xlint:all -Werror -d $out $src.FullName
+if ($LASTEXITCODE -ne 0) { throw "游戏编译失败" }
+javac -encoding UTF-8 -Xlint:all -Werror -cp $out -d $out $tests.FullName
+if ($LASTEXITCODE -ne 0) { throw "测试编译失败" }
 foreach ($suite in 'CommandTest','InventoryTest','AdventureTest','LanternTest') {
     java '-Djava.awt.headless=true' -cp $out "cn.edu.whut.sept.zuul.$suite"
     if ($LASTEXITCODE -ne 0) { throw "$suite 测试失败" }

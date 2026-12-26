@@ -186,10 +186,10 @@ classDiagram
 classDiagram
     direction TB
     class Lantern {
-        ~Game game
-        ~Stage stage
-        ~Soundscape audio
-        ~String screen
+        -Game game
+        -Stage stage
+        -Soundscape audio
+        -String screen
         ~start() void
         ~travel(int index) void
     }
@@ -316,14 +316,19 @@ classDiagram
 
 60 次通关运行使用相同的主线步骤和不同的随机种子，主要检查随机补给位置是否会阻断流程。它们没有穷举玩家可能采取的全部操作。图形自动化测试以无窗口模式执行，另外在 Windows 上解压发行包并运行 `Start.cmd`，确认可以进入游戏。
 
-在仓库根目录打开 PowerShell，可以用以下命令复测。
+后续回归测试还覆盖键盘启动、主键盘和小键盘混合输入、四位长度限制、清空及退出密码面板。
+
+在仓库根目录打开 PowerShell，可以用以下命令复测。源码目录和测试目录各有一份包说明，因此分两次编译，第二次通过类路径引用游戏类。
 
 ```powershell
 $out = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $out | Out-Null
-$files = Get-ChildItem src,test -Recurse -Filter *.java
-javac -encoding UTF-8 -d $out $files.FullName
-if ($LASTEXITCODE -ne 0) { throw "编译失败" }
+$src = Get-ChildItem src -Recurse -Filter *.java
+$tests = Get-ChildItem test -Recurse -Filter *.java
+javac -encoding UTF-8 -Xlint:all -Werror -d $out $src.FullName
+if ($LASTEXITCODE -ne 0) { throw "游戏编译失败" }
+javac -encoding UTF-8 -Xlint:all -Werror -cp $out -d $out $tests.FullName
+if ($LASTEXITCODE -ne 0) { throw "测试编译失败" }
 foreach ($name in 'CommandTest','InventoryTest','AdventureTest','LanternTest') {
     java '-Djava.awt.headless=true' -cp $out "cn.edu.whut.sept.zuul.$name"
     if ($LASTEXITCODE -ne 0) { throw "$name 测试失败" }
