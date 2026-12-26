@@ -31,9 +31,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path ci-classes | Out-Null
-          $files = Get-ChildItem -Path src,test -Recurse -File -Filter '*.java'
-          javac -encoding UTF-8 -d ci-classes $files.FullName
-          if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+          $src = Get-ChildItem src -Recurse -File -Filter '*.java'
+          $tests = Get-ChildItem test -Recurse -File -Filter '*.java'
+          javac -encoding UTF-8 -Xlint:all -Werror -d ci-classes $src.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Game compilation failed' }
+          javac -encoding UTF-8 -Xlint:all -Werror -cp ci-classes -d ci-classes $tests.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
 
       - name: Run all four test suites
         shell: pwsh
