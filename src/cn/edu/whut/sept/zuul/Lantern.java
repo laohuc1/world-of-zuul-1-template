@@ -840,15 +840,19 @@ public final class Lantern extends JPanel {
                 final Color errorColor = new Color(255, 158, 111);
                 final Caption error = new Caption(432, 262, 17);
                 error.draw(g, feedback, errorColor);
-                final String keypad = "123456789x0y";
-                for (int i = 0; i < keypad.length(); i++) {
-                    String digit = keypad.substring(i, i + 1).replace("x", "清除")
-                            .replace("y", "确认");
+                final String[] labels = {
+                    "1", "2", "3",
+                    "4", "5", "6",
+                    "7", "8", "9",
+                    "清除", "0", "确认"
+                };
+                for (int i = 0; i < labels.length; i++) {
+                    final String digit = labels[i];
                     final Rectangle keypadBox =
                             new Rectangle(
                                     431 + 142 * (i % columns),
                                     276 + 83 * (i / columns), 132, 72);
-                    button(g, digit, keypadBox, i == keypad.length() - 1,
+                    button(g, digit, keypadBox, i == labels.length - 1,
                             () -> type(digit));
                 }
                 break;
@@ -1153,47 +1157,49 @@ public final class Lantern extends JPanel {
     /**
      * 处理当前页面的按键.
      *
-     * @param key 按下的键码
+     * @param input 按下的键码
      */
-    void press(final int key) {
-        if (key == KeyEvent.VK_F11) {
+    void press(final int input) {
+        if (input == KeyEvent.VK_F11) {
             toggleWindow();
             return;
         }
         if (screen.equals("title")) {
-            if (key == KeyEvent.VK_ENTER) {
+            if (input == KeyEvent.VK_ENTER) {
                 start();
             }
             return;
         }
         if (screen.equals("ending")) {
-            if (key == KeyEvent.VK_ESCAPE || key == KeyEvent.VK_ENTER) {
+            if (input == KeyEvent.VK_ESCAPE
+                    || input == KeyEvent.VK_ENTER) {
                 screen = "title";
             }
             return;
         }
-        if (key == KeyEvent.VK_ESCAPE) {
+        if (input == KeyEvent.VK_ESCAPE) {
             open(overlay.isEmpty() ? "pause" : "");
             return;
         }
         if (overlay.equals("code")) {
-            if (key >= KeyEvent.VK_NUMPAD0 && key <= KeyEvent.VK_NUMPAD9) {
-                type("" + (key - KeyEvent.VK_NUMPAD0));
+            if (input >= KeyEvent.VK_NUMPAD0
+                    && input <= KeyEvent.VK_NUMPAD9) {
+                type("" + (input - KeyEvent.VK_NUMPAD0));
             }
-            if (key >= KeyEvent.VK_0 && key <= KeyEvent.VK_9) {
-                type("" + (key - KeyEvent.VK_0));
+            if (input >= KeyEvent.VK_0 && input <= KeyEvent.VK_9) {
+                type("" + (input - KeyEvent.VK_0));
             }
-            if (key == KeyEvent.VK_ENTER) {
+            if (input == KeyEvent.VK_ENTER) {
                 type("确认");
             }
-            if (key == KeyEvent.VK_BACK_SPACE) {
+            if (input == KeyEvent.VK_BACK_SPACE) {
                 type("清除");
             }
         }
         if (!overlay.isEmpty()) {
             return;
         }
-        switch (key) {
+        switch (input) {
             case KeyEvent.VK_E:
                 open("floor");
                 break;
